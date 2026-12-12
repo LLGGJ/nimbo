@@ -655,3 +655,32 @@ pre.code .copy{background:var(--sf2)}
 @keyframes desenha{0%{stroke-dashoffset:100;opacity:1}45%{stroke-dashoffset:0;opacity:1}78%{stroke-dashoffset:0;opacity:1}92%,100%{stroke-dashoffset:0;opacity:0}}
 @keyframes preenche{0%,42%{opacity:0}62%,82%{opacity:1}95%,100%{opacity:0}}
 @media(prefers-reduced-motion:reduce){.draw-line,.draw-fill{animation:none;stroke-dashoffset:0;opacity:1}}
+
+/* mobile compacto: tamanhos de console, não de landing */
+@media(max-width:860px){
+  .pg{padding:16px 14px 96px}
+  .head{margin-bottom:16px;gap:10px}
+  .head h1{font-size:27px;line-height:1.08}
+  .head .tile{width:42px;height:42px;border-radius:12px}
+  .eyebrow{font-size:11px;margin-bottom:3px}
+  .card{padding:18px 16px;border-radius:16px}
+  .card h2{font-size:19px;margin-bottom:8px}
+  .stg{gap:12px}
+  .sb{padding:8px 10px}
+  .sb .si{padding:7px 11px;font-size:13.5px}
+  .big{font-size:30px}
+  .stat{padding:16px}
+  .stat .n{font-size:26px}
+  .btn{padding:10px 14px;font-size:14.5px}
+  input,select,textarea{font-size:16px;padding:11px 13px}
+  .stats{gap:10px}
+  .grid{gap:12px}
+}
+@media(max-width:860px){
+  .stats{grid-template-columns:repeat(4,1fr);gap:8px}
+  .stat{padding:12px 10px;text-align:left}
+  .stat .n{font-size:21px}
+  .stat .l,.stat span{font-size:11.5px}
+}
+.stats.stg{display:grid}
+@media(max-width:860px){.stat .ib{display:none}.stat{justify-content:flex-start}}

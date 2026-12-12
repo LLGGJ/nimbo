@@ -684,7 +684,11 @@ const actions={
     catch(e){toast(e.message,'erro')}
   },
   novaTabela(){modalTabela()},
-  async salvarIps(el){try{await busy(el,()=>api('PUT',`/clusters/${S.cl.id}/ips`,{ips:S.ips}));toast('IPs salvos')}catch(e){toast(e.message,'erro')}},
+  async salvarIps(el){
+    const inp=$('#ipIn');const v=inp?inp.value.trim():'';
+    if(v){if(!validIp(v)){toast('IP inválido','erro');shake(inp);return}if(!S.ips.includes(v))S.ips.push(v);inp.value='';paintIps()}
+    try{await busy(el,()=>api('PUT',`/clusters/${S.cl.id}/ips`,{ips:S.ips}));toast('IPs salvos')}catch(e){toast(e.message,'erro')}
+  },
   async salvarCrud(el){
     const p={};document.querySelectorAll('.cb[data-t]').forEach(c=>{const t=c.dataset.t;p[t]=p[t]||{};p[t][c.dataset.op]=c.checked});
     try{await busy(el,()=>api('PUT',`/clusters/${S.cl.id}/permissoes`,{permissoes:p}));toast('Permissões salvas')}catch(e){toast(e.message,'erro')}
