@@ -35,7 +35,45 @@ async function busy(el,fn){if(el)el.classList.add('loading');try{return await fn
 function shake(el){if(!el)return;el.classList.remove('shake');void el.offsetWidth;el.classList.add('shake')}
 
 /* ---------- api ---------- */
+
+/* ---------- demonstração (site público, sem autenticação) ---------- */
+const DEMO_CLUSTERS=[{id:'meu-negocio',nome:'Meu Negócio',icone:'package',criado:'2026-12-11T20:00:00Z',ips:['189.40.12.77'],permissoes:{clientes:{c:true,r:true,u:true,d:false},pedidos:{c:true,r:true,u:true,d:true}},chaves:2,tabelas:2},
+{id:'treino',nome:'Treino',icone:'dumbbell',criado:'2026-12-12T10:00:00Z',ips:[],permissoes:{},chaves:0,tabelas:1}];
+const DEMO_TABS=[{id:'clientes',nome:'clientes',icone:'users',campos:[{nome:'nome',tipo:'texto'},{nome:'email',tipo:'texto'},{nome:'idade',tipo:'numero'},{nome:'ativo',tipo:'booleano'}],registros:128},
+{id:'pedidos',nome:'pedidos',icone:'shopping-cart',campos:[{nome:'produto',tipo:'texto'},{nome:'valor',tipo:'numero'},{nome:'pago',tipo:'booleano'}],registros:342}];
+const DEMO_REGS=[{id:'r1',nome:'Marina Silva',email:'marina@estudio.com',idade:31,ativo:true,criado:'2026-12-12T12:40:00Z',atualizado:'2026-12-12T12:40:00Z'},
+{id:'r2',nome:'João Pedro',email:'joao@loja.com.br',idade:24,ativo:true,criado:'2026-12-12T11:15:00Z',atualizado:'2026-12-12T11:15:00Z'},
+{id:'r3',nome:'Ana Beatriz',email:'ana@cafe.com',idade:28,ativo:false,criado:'2026-12-11T18:02:00Z',atualizado:'2026-12-11T18:02:00Z'},
+{id:'r4',nome:'Carlos Mendes',email:'carlos@oficina.com',idade:42,ativo:true,criado:'2026-12-11T09:30:00Z',atualizado:'2026-12-11T09:30:00Z'}];
+const DEMO_COMMITS=[{sha:'a75b773',mensagem:'registro: criar em meu-negocio/clientes',autor:'nimbo',data:'2026-12-12T13:02:00Z',url:'https://github.com/LLGGJ/nimbo'},
+{sha:'038e81e',mensagem:'tabela: criar pedidos em meu-negocio',autor:'nimbo',data:'2026-12-12T12:19:00Z',url:'https://github.com/LLGGJ/nimbo'},
+{sha:'37ff57d',mensagem:'cluster: criar meu-negocio',autor:'nimbo',data:'2026-12-11T20:14:00Z',url:'https://github.com/LLGGJ/nimbo'}];
+async function demoApi(method,path,body){
+  await wait(180);
+  const p=path.split('?')[0];
+  if(method!=='GET'){
+    if(p.endsWith('/sql'))return{comando:'SELECT',tabela:'clientes',colunas:['nome','email','idade','ativo'],total:4,linhas:DEMO_REGS.map(r=>({nome:r.nome,email:r.email,idade:r.idade,ativo:r.ativo}))};
+    toast('Demonstração: nada é salvo de verdade aqui. Pra usar, instala o teu pelo GitHub.');
+    return{ok:true,id:'demo',nome:'fotos',registros:0,usuario:{id:'u_9',email:'novo@exemplo.com'},token:'exemplo',chave:'nmb_exemplo'};
+  }
+  if(p==='/status')return{api:'ok',versao:'2.2.0',seuIp:'189.40.12.77',github:{ok:true,repo:'exemplo/nimbo-data',privado:true,limite:5000,restantes:4721}};
+  if(p==='/clusters')return{clusters:DEMO_CLUSTERS};
+  if(/^\/clusters\/[a-z0-9-]+$/.test(p))return{...DEMO_CLUSTERS[0],tabelas:DEMO_TABS};
+  if(p.endsWith('/estatisticas'))return{tabelas:2,registros:470,chaves:2,ips:1,porTabela:[{id:'clientes',nome:'clientes',registros:128},{id:'pedidos',nome:'pedidos',registros:342}]};
+  if(p.endsWith('/atividade')||p.endsWith('/historico'))return{commits:DEMO_COMMITS};
+  if(p.endsWith('/chaves'))return{chaves:[{id:'k_1',nome:'site-loja',prefixo:'nmb_a1b2c3',permissao:'escrita',criado:'2026-12-12T10:00:00Z'},{id:'k_2',nome:'relatorio',prefixo:'nmb_d4e5f6',permissao:'leitura',criado:'2026-12-12T10:05:00Z'}]};
+  if(/\/tabelas\/[a-z0-9-]+$/.test(p))return DEMO_TABS.find(t=>p.endsWith('/'+t.id))||DEMO_TABS[0];
+  if(p.endsWith('/registros'))return{total:128,limit:25,offset:0,registros:DEMO_REGS};
+  if(p.endsWith('/auth/usuarios'))return{usuarios:[{id:'u_1',email:'marina@estudio.com',nome:'Marina Silva',criado:'2026-12-11T20:00:00Z',ultimoLogin:'2026-12-12T12:40:00Z'},{id:'u_2',email:'joao@loja.com.br',nome:'João Pedro',criado:'2026-12-12T10:00:00Z',ultimoLogin:null}]};
+  if(p.endsWith('/storage'))return{buckets:[{nome:'fotos',arquivos:2},{nome:'documentos',arquivos:1}]};
+  if(/\/storage\/[a-z0-9-]+$/.test(p))return{bucket:'fotos',arquivos:[{nome:'logo.png',tipo:'image/png',tamanho:48213,criado:'2026-12-12T11:00:00Z'},{nome:'banner.jpg',tipo:'image/jpeg',tamanho:912340,criado:'2026-12-12T11:05:00Z'}]};
+  if(p.endsWith('/webhooks'))return{webhooks:[{id:'w_1',nome:'avisar-discord',url:'https://discord.com/api/webhooks/exemplo',eventos:['registro.criado'],criado:'2026-12-12T10:00:00Z'}]};
+  if(p.endsWith('/advisors'))return{advisors:[{nivel:'aviso',titulo:'Apagar liberado em pedidos',detalhe:'A permissão D está ligada: chave/senha do cluster pode apagar registros de pedidos.',aba:'crud'},{nivel:'info',titulo:'Chave com escrita ativa',detalhe:'Quem tiver essa chave pode criar, editar e apagar registros nas tabelas permitidas.',aba:'chaves'}]};
+  return{ok:true};
+}
+
 async function api(method,path,body){
+  if(store.get(KEY)==='demo')return demoApi(method,path,body);
   const r=await fetch('/api'+path,{method,headers:{'content-type':'application/json','x-api-key':store.get(KEY)},body:body===undefined?undefined:JSON.stringify(body)});
   const t=await r.text();let d={};try{d=t?JSON.parse(t):{}}catch(e){}
   if(!r.ok){const e=new Error(d.mensagem||('Erro '+r.status+(r.status===404?' (rota não encontrada na API)':'')));e.status=r.status;throw e}
@@ -103,14 +141,14 @@ function vInicio(){
     <header class="ini-top">
       <a class="ini-logo" href="#/"><img src="/logo.svg" alt="" width="42" height="35"><span>Nimbo</span></a>
       <nav class="ini-nav"><button class="ini-link" data-act="iniSec" data-sec="ini-produtos">Produtos</button><button class="ini-link" data-act="iniSec" data-sec="ini-seguranca">Segurança</button><a href="#/docs">API</a></nav>
-      <a class="btn primary" href="#/${store.get(KEY)?'':'login'}">${store.get(KEY)?'Dashboard':'Entrar'} ${I('arrow-right',16)}</a>
+      <a class="btn primary" href="#/${store.get(KEY)?'':'login'}">${store.get(KEY)?'Dashboard':'Demonstração'} ${I('arrow-right',16)}</a>
     </header>
     <section class="ini-hero">
       <svg class="draw-logo ini-draw" viewBox="0 0 120 84" aria-hidden="true"><defs><linearGradient id="lgIni" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc46b"/><stop offset="1" stop-color="#f2802a"/></linearGradient></defs><path class="draw-fill" d="M32 70a16 16 0 0 1-2-31.8A24 24 0 0 1 76 26a19 19 0 0 1 12 44Z" fill="url(#lgIni)"/><path class="draw-line" pathLength="100" d="M32 70a16 16 0 0 1-2-31.8A24 24 0 0 1 76 26a19 19 0 0 1 12 44Z" fill="none" stroke="#ffb84d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
       <p class="ini-eyebrow">Banco de dados pessoal</p>
       <h1>Teu banco de dados,<br>dentro do <em>teu GitHub</em>.</h1>
       <p class="ini-sub">Clusters, tabelas, SQL, login de usuários, arquivos e tempo real, com cada alteração virando um commit no teu repositório privado. Sem servidor pra cuidar, sem mensalidade de banco.</p>
-      <div class="ini-cta"><a class="btn primary big" href="#/${store.get(KEY)?'':'login'}">${store.get(KEY)?'Abrir o dashboard':'Entrar no painel'} ${I('arrow-right',17)}</a><a class="btn big" href="#/docs">Ver a API</a></div>
+      <div class="ini-cta"><a class="btn primary big" href="#/${store.get(KEY)?'':'login'}">${store.get(KEY)?'Abrir o dashboard':'Ver a demonstração'} ${I('arrow-right',17)}</a><a class="btn big" href="#/docs">Ver a API</a></div>
     </section>
     <section class="ini-sec" id="ini-produtos" style="padding-bottom:0"><h2>Tudo que um banco precisa</h2><p class="ini-sub" style="margin:0">Os produtos do Nimbo, sem servidor pra cuidar.</p></section><section class="ini-bento">
       ${card('SQL Editor','Consulta de verdade, direto nas tabelas','SELECT, INSERT, UPDATE e DELETE com destaque de sintaxe e resultado em grade. UPDATE e DELETE exigem WHERE, pra ninguém apagar tudo sem querer.','<pre class="ini-code mono">SELECT nome, email FROM clientes<br>WHERE idade &gt;= 18 ORDER BY nome</pre>')}
@@ -150,15 +188,18 @@ function vLogin(){
       <div class="hero-code mono"><span class="hc-m">POST</span> /api/clusters/meu-negocio/tabelas/clientes/registros<br><span class="hc-k">x-cluster-password:</span> ••••••••<br><span class="hc-j">{ "nome": "Marina", "email": "marina@estudio.com" }</span></div>
     </section>
     <form class="card" id="fLogin">
-      <h2>Entrar no painel</h2>
-      <p class="mut">Use a chave mestra definida na Vercel. Ela fica só neste navegador.</p>
-      <label>Chave mestra<span class="inp">${I('key-round',17)}<input name="chave" type="password" class="mono" autocomplete="current-password" placeholder="Cole sua chave mestra" required><button type="button" class="eye" data-act="olho" aria-label="Mostrar chave">${I('eye',17)}</button></span></label>
+      <h2>Ver a demonstração</h2>
+      <p class="mut">Sem cadastro e sem senha: entra e olha o painel funcionando com dados de exemplo. Nada é salvo de verdade aqui.</p>
+      <button type="button" class="btn primary go" data-act="demo">Entrar na demonstração ${I('arrow-right',17)}</button>
+      <p class="hint">Pra usar de verdade, instala o teu pelo <a href="https://github.com/LLGGJ/nimbo" target="_blank" rel="noopener">GitHub</a> em poucos minutos.</p>
+      <details class="demo-real"><summary>Já instalei o meu Nimbo</summary>
+      <label>Chave mestra<span class="inp">${I('key-round',17)}<input name="chave" type="password" class="mono" autocomplete="current-password" placeholder="Cole sua chave mestra"><button type="button" class="eye" data-act="olho" aria-label="Mostrar chave">${I('eye',17)}</button></span></label>
       <p class="err" id="loginErr"></p>
-      <button class="btn primary go">Entrar ${I('arrow-right',17)}</button>
-      <p class="hint">${I('lock',13)} O token do GitHub nunca chega ao navegador.</p><p class="hint"><a href="#/inicio">← Voltar pra página inicial</a></p>
+      <button class="btn go">Entrar no meu painel</button></details>
+      <p class="hint"><a href="#/inicio">← Voltar pra página inicial</a></p>
     </form>
   </div>`;
-  const i=$('#fLogin input');if(i)setTimeout(()=>i.focus(),80);
+
 }
 
 /* ---------- clusters (início) ---------- */
@@ -701,6 +742,7 @@ function modalCampos(){
   modal(`<h3>Campos da tabela</h3><p class="mut">Renomear migra os dados dos registros. Remover apaga o campo do esquema.</p><form id="fCampos">${linhas}<div class="row end"><button type="button" class="btn" data-act="novoCampo">${I('plus',15)}Adicionar campo</button><span class="grow"></span><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn primary">${I('check',16)}Salvar</button></div></form>`,true);
 }
 const actions={
+  demo(){store.set(KEY,'demo');location.hash='#/'},
   iniSec(el){const t=document.getElementById(el.dataset.sec);if(t)t.scrollIntoView({behavior:'smooth'})},
   recarregar(){render()},
   fechar(){closeModal()},
