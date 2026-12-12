@@ -1,0 +1,7 @@
+{
+  "name": "nimbo",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Nimbo: banco de dados pessoal que guarda tudo num repositório do GitHub",
+  "engines": { "node": ">=20" }
+}
