@@ -94,6 +94,10 @@ await fetch('https://SEU-NIMBO.vercel.app/api/clusters/meu-negocio/tabelas/clien
 
 A referência completa, com SQL, Auth, Storage e webhooks, tá em **[API.md](API.md)**.
 
+> 🖥️ **Só quer uma telinha?** Copia [`examples/frontend.html`](examples/frontend.html),
+> troca endereço, cluster, tabela e chave, e abre no navegador. Já vem com
+> formulário salvando e lista lendo do Nimbo, sem instalar nada.
+
 ### 7️⃣ (Opcional) Transbordo com Supabase
 
 Quer o Supabase como banco principal e o GitHub como reserva quando encher?

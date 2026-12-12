@@ -1,0 +1,60 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Minha telinha com Nimbo</title>
+<style>
+  *{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#0b1220;color:#e8eef9}
+  .wrap{max-width:560px;margin:0 auto;padding:28px 18px}
+  h1{font-size:28px;margin:0 0 6px}.sub{color:#9fb0ca;margin:0 0 22px}
+  form{display:flex;gap:10px;margin-bottom:18px}
+  input{flex:1;padding:13px 15px;border-radius:11px;border:1px solid #ffffff22;background:#131f35;color:#e8eef9;font-size:16px}
+  button{padding:13px 20px;border:0;border-radius:11px;background:#f59e0b;color:#1a1206;font-weight:700;font-size:15px;cursor:pointer}
+  .item{background:#131f35;border:1px solid #ffffff14;border-radius:12px;padding:14px 16px;margin-bottom:10px;display:flex;justify-content:space-between;gap:12px}
+  .item small{color:#9fb0ca}.vazio{color:#9fb0ca;text-align:center;padding:28px 0}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Clientes</h1>
+  <p class="sub">Telinha de exemplo ligada no Nimbo. Troca as chaves e usa.</p>
+  <form id="f">
+    <input id="nome" placeholder="Nome do cliente" required>
+    <button>Salvar</button>
+  </form>
+  <div id="lista"><p class="vazio">Carregando…</p></div>
+</div>
+<script>
+  // 1) Troca pelos teus dados: endereço do Nimbo, cluster, tabela e chave do cluster
+  const NIMBO = 'https://SEU-NIMBO.vercel.app';
+  const CLUSTER = 'meu-negocio';
+  const TABELA = 'clientes';
+  const CHAVE = 'nmb_SUA-CHAVE';
+
+  const api = (metodo, rota, corpo) => fetch(
+    NIMBO + '/api/clusters/' + CLUSTER + '/tabelas/' + TABELA + rota,
+    { method: metodo, headers: { apikey: CHAVE, 'content-type': 'application/json' },
+      body: corpo ? JSON.stringify(corpo) : undefined }
+  ).then(r => r.json());
+
+  async function listar() {
+    const { registros } = await api('GET', '/registros?ordem=-criado');
+    document.getElementById('lista').innerHTML = registros.length
+      ? registros.map(r => `<div class="item"><span>${r.nome || '(sem nome)'}</span><small>${new Date(r.criado).toLocaleDateString('pt-BR')}</small></div>`).join('')
+      : '<p class="vazio">Nenhum cliente ainda. Salva o primeiro aí em cima.</p>';
+  }
+
+  document.getElementById('f').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    const nome = document.getElementById('nome').value.trim();
+    if (!nome) return;
+    await api('POST', '/registros', { nome });
+    e.target.reset();
+    listar();
+  });
+
+  listar();
+</script>
+</body>
+</html>
