@@ -2,6 +2,7 @@
 const crypto = require('crypto');
 const G = require('../lib/github');
 const { ApiError } = G;
+const VERSAO = '2.0.0';
 
 /* ---------- utilidades ---------- */
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
@@ -21,20 +22,32 @@ const addFail = (ip) => { const e = fails.get(ip); if (!e || Date.now() - e.t >=
 const bad = (m) => new ApiError(400, 'requisicao_invalida', m);
 const notFound = (m = 'Rota não encontrada.') => new ApiError(404, 'nao_encontrado', m);
 const ok = (d, s = 200) => ({ s, d });
-
-const slug = (s) =>
-  String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
-const checkId = (v, what) => { if (!/^[a-z0-9-]{1,48}$/.test(v)) throw bad(`Identificador de ${what} inválido.`); return v; };
+const slug = (s) => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 48);
+const checkId = (v, what) => { if (!/^[a-z0-9-]{1,48}$/.test(v)) throw bad('Identificador de ' + what + ' inválido.'); return v; };
 const checkRid = (v) => { if (!/^[A-Za-z0-9_-]{1,64}$/.test(v)) throw bad('Identificador de registro inválido.'); return v; };
-const icon = (v) => (/^[0-9a-f]{4,6}(-[0-9a-f]{4,6})*$/i.test(String(v || '')) ? String(v).toLowerCase() : '1f4e6');
+const icon = (v) => { v = String(v || ''); return /^[a-z0-9-]{2,40}$/.test(v) ? v : 'package'; };
+const now = () => new Date().toISOString();
 
 function body(req) {
   let b = req.body;
   if (typeof b === 'string') { try { b = JSON.parse(b); } catch { throw bad('Corpo JSON inválido.'); } }
-  return b && typeof b === 'object' ? b : {};
+  return b && typeof b === 'object' && !Array.isArray(b) ? b : {};
+}
+function rawBody(req) {
+  let b = req.body;
+  if (typeof b === 'string') { try { b = JSON.parse(b); } catch { throw bad('Corpo JSON inválido.'); } }
+  return b;
+}
+function parseQuery(url) {
+  const q = {};
+  for (const [k, v] of url.searchParams) {
+    if (k === 'path') continue;
+    if (k in q) q[k] = [].concat(q[k], v); else q[k] = v;
+  }
+  return q;
 }
 
-/* ---------- senha e IP ---------- */
+/* ---------- senha, chaves e IP ---------- */
 function hashPw(pw) {
   const salt = crypto.randomBytes(16).toString('hex');
   return { salt, hash: crypto.scryptSync(pw, salt, 64).toString('hex') };
@@ -73,13 +86,12 @@ function cleanIps(arr) {
     if (!v) continue;
     const v4 = /^(\d{1,3}\.){3}\d{1,3}(\/\d{1,2})?$/.test(v) && ip2int(v.split('/')[0]) !== null && (!v.includes('/') || Number(v.split('/')[1]) <= 32);
     const v6 = /^[0-9a-fA-F:]+$/.test(v) && v.includes(':');
-    if (!v4 && !v6) throw bad(`IP inválido: ${v}`);
+    if (!v4 && !v6) throw bad('IP inválido: ' + v);
     if (!out.includes(v)) out.push(v);
   }
   return out;
 }
 
-/* ---------- autorização ---------- */
 function adminOnly(req) {
   if (!isMaster(req)) {
     addFail(clientIp(req));
@@ -90,41 +102,53 @@ async function authCluster(req, c, t, op) {
   if (isMaster(req)) return { admin: true };
   const ip = clientIp(req);
   if (tooMany(ip)) throw new ApiError(429, 'muitas_tentativas', 'Muitas tentativas. Aguarde um minuto.');
+  const bearer = String(req.headers.authorization || '').replace(/^Bearer\s+/i, '');
+  const key = req.headers.apikey || bearer;
   const pw = req.headers['x-cluster-password'];
-  if (!pw) { addFail(ip); throw new ApiError(401, 'nao_autenticado', 'Envie x-api-key ou x-cluster-password.'); }
+  if (!key && !pw) { addFail(ip); throw new ApiError(401, 'nao_autenticado', 'Envie o header apikey (chave do cluster), x-cluster-password ou x-api-key.'); }
   const cl = await loadCluster(c);
-  if (!ipAllowed(ip, cl.ips || [])) { addFail(ip); throw new ApiError(403, 'ip_nao_autorizado', 'Seu IP não está autorizado neste cluster.'); }
-  if (!checkPw(pw, cl.senha)) { addFail(ip); throw new ApiError(401, 'senha_invalida', 'Senha do cluster incorreta.'); }
+  let perfil = 'escrita';
+  if (key) {
+    const h = sha(key).toString('hex');
+    const k = (cl.chaves || []).find((x) => x.hash === h);
+    if (!k) { addFail(ip); throw new ApiError(401, 'chave_invalida', 'Chave do cluster inválida.'); }
+    if ((cl.ips || []).length && !ipAllowed(ip, cl.ips)) { addFail(ip); throw new ApiError(403, 'ip_nao_autorizado', 'Seu IP não está autorizado neste cluster.'); }
+    perfil = k.permissao;
+  } else {
+    if (!ipAllowed(ip, cl.ips || [])) { addFail(ip); throw new ApiError(403, 'ip_nao_autorizado', 'Seu IP não está autorizado neste cluster.'); }
+    if (!checkPw(pw, cl.senha)) { addFail(ip); throw new ApiError(401, 'senha_invalida', 'Senha do cluster incorreta.'); }
+  }
+  if (op && perfil === 'leitura' && op !== 'r') throw new ApiError(403, 'chave_somente_leitura', 'Esta chave só pode ler.');
   if (op && t) {
     const p = (cl.permissoes || {})[t];
-    if (!p || !p[op]) throw new ApiError(403, 'sem_permissao', `Sem permissão ${op.toUpperCase()} na tabela "${t}".`);
+    if (!p || !p[op]) throw new ApiError(403, 'sem_permissao', 'Sem permissão ' + op.toUpperCase() + ' na tabela ' + t + '.');
   }
   return { admin: false, cluster: cl };
 }
 
 /* ---------- modelo ---------- */
-const CP = (c) => `clusters/${c}/_cluster.json`;
-const MP = (c, t) => `clusters/${c}/${t}/_meta.json`;
-const RP = (c, t) => `clusters/${c}/${t}/registros.json`;
+const CP = (c) => 'clusters/' + c + '/_cluster.json';
+const MP = (c, t) => 'clusters/' + c + '/' + t + '/_meta.json';
+const RP = (c, t) => 'clusters/' + c + '/' + t + '/registros.json';
 const FULL = () => ({ c: true, r: true, u: true, d: true });
 const TIPOS = ['texto', 'numero', 'booleano', 'data'];
 
 async function loadCluster(c) {
   const f = await G.getFile(CP(c));
-  if (!f) throw new ApiError(404, 'cluster_nao_encontrado', `Cluster "${c}" não existe.`);
+  if (!f) throw new ApiError(404, 'cluster_nao_encontrado', 'Cluster ' + c + ' não existe.');
   return f.json;
 }
 async function loadMeta(c, t) {
   const f = await G.getFile(MP(c, t));
-  if (!f) throw new ApiError(404, 'tabela_nao_encontrada', `Tabela "${t}" não existe no cluster "${c}".`);
+  if (!f) throw new ApiError(404, 'tabela_nao_encontrada', 'Tabela ' + t + ' não existe no cluster ' + c + '.');
   return f.json;
 }
 async function loadRecs(c, t) {
   const f = await G.getFile(RP(c, t));
-  if (!f) throw new ApiError(404, 'tabela_nao_encontrada', `Tabela "${t}" não existe no cluster "${c}".`);
+  if (!f) throw new ApiError(404, 'tabela_nao_encontrada', 'Tabela ' + t + ' não existe no cluster ' + c + '.');
   return f.json || {};
 }
-const pub = (id, cl) => ({ id, nome: cl.nome, icone: cl.icone, criado: cl.criado, ips: cl.ips || [], permissoes: cl.permissoes || {} });
+const pub = (id, cl) => ({ id, nome: cl.nome, icone: cl.icone, criado: cl.criado, ips: cl.ips || [], permissoes: cl.permissoes || {}, chaves: (cl.chaves || []).length });
 
 function cleanCampos(arr) {
   if (arr === undefined) return [];
@@ -137,23 +161,21 @@ function cleanCampos(arr) {
     else if (x && typeof x === 'object') { nome = x.nome; if (x.tipo) tipo = x.tipo; }
     nome = String(nome || '').trim();
     if (!nome) continue;
-    if (!TIPOS.includes(tipo)) throw bad(`Tipo de campo inválido: ${tipo}. Use ${TIPOS.join(', ')}.`);
-    if (['id', 'criado', 'atualizado'].includes(nome)) throw bad(`"${nome}" é um nome reservado.`);
+    if (!TIPOS.includes(tipo)) throw bad('Tipo de campo inválido: ' + tipo + '. Use ' + TIPOS.join(', ') + '.');
+    if (['id', 'criado', 'atualizado'].includes(nome)) throw bad(nome + ' é um nome reservado.');
     if (seen.has(nome)) continue;
     seen.add(nome);
     out.push({ nome, tipo });
   }
   return out;
 }
-
-async function createTable(c, t, tb) {
+async function createTable(c, t, tb, recs) {
   const nome = String(tb.nome || t).trim();
-  await G.createJson(MP(c, t), { nome, icone: icon(tb.icone), campos: cleanCampos(tb.campos), criado: new Date().toISOString() }, `tabela: criar ${c}/${t}`);
-  await G.createJson(RP(c, t), {}, `tabela: iniciar registros de ${c}/${t}`);
+  await G.createJson(MP(c, t), { nome, icone: icon(tb.icone), campos: cleanCampos(tb.campos), criado: now() }, 'tabela: criar ' + c + '/' + t);
+  await G.createJson(RP(c, t), recs || {}, 'tabela: iniciar registros de ' + c + '/' + t);
 }
-
 async function tablesOf(c) {
-  const dirs = (await G.listDir(`clusters/${c}`)).filter((x) => x.type === 'dir');
+  const dirs = (await G.listDir('clusters/' + c)).filter((x) => x.type === 'dir');
   const list = await Promise.all(dirs.map(async (d) => {
     const f = await G.getFile(MP(c, d.name));
     if (!f) return null;
@@ -162,40 +184,146 @@ async function tablesOf(c) {
   }));
   return list.filter(Boolean);
 }
-
 async function listClusters() {
   const dirs = (await G.listDir('clusters')).filter((x) => x.type === 'dir');
   const list = await Promise.all(dirs.map(async (d) => {
     const f = await G.getFile(CP(d.name));
     if (!f) return null;
-    const t = (await G.listDir(`clusters/${d.name}`)).filter((x) => x.type === 'dir');
+    const t = (await G.listDir('clusters/' + d.name)).filter((x) => x.type === 'dir');
     return { ...pub(d.name, f.json), tabelas: t.length };
   }));
   return { clusters: list.filter(Boolean) };
 }
-
 async function createCluster(b) {
   const nome = String(b.nome || '').trim();
   if (!nome) throw bad('"nome" é obrigatório.');
   const id = slug(b.id || nome);
   if (!id) throw bad('Nome inválido.');
-  if (await G.getFile(CP(id))) throw new ApiError(409, 'cluster_existe', `Cluster "${id}" já existe.`);
+  if (await G.getFile(CP(id))) throw new ApiError(409, 'cluster_existe', 'Cluster ' + id + ' já existe.');
   const senha = String(b.senha || '');
   if (senha.length < 8) throw bad('A senha precisa ter ao menos 8 caracteres.');
   const tabelas = (Array.isArray(b.tabelas) ? b.tabelas : []).map((x) => (typeof x === 'string' ? { nome: x } : x || {}));
-  const cl = { nome, icone: icon(b.icone), criado: new Date().toISOString(), senha: hashPw(senha), ips: cleanIps(b.ips), permissoes: {} };
+  const cl = { nome, icone: icon(b.icone), criado: now(), senha: hashPw(senha), ips: cleanIps(b.ips), permissoes: {}, chaves: [] };
   const ids = [];
   for (const tb of tabelas) {
     const tid = slug(tb.nome);
     if (!tid) throw bad('Nome de tabela inválido.');
     if (!ids.includes(tid)) { ids.push(tid); cl.permissoes[tid] = FULL(); }
   }
-  await G.createJson(CP(id), cl, `cluster: criar ${id}`);
+  await G.createJson(CP(id), cl, 'cluster: criar ' + id);
   for (const tid of ids) await createTable(id, tid, tabelas.find((x) => slug(x.nome) === tid));
   return { ...pub(id, cl), tabelas: ids.length };
 }
+async function duplicarCluster(c, b) {
+  const src = await loadCluster(c);
+  const nome = String(b.nome || '').trim();
+  const id = slug(nome);
+  if (!id) throw bad('"nome" é obrigatório.');
+  if (await G.getFile(CP(id))) throw new ApiError(409, 'cluster_existe', 'Cluster ' + id + ' já existe.');
+  const senha = String(b.senha || '');
+  if (senha.length < 8) throw bad('A senha precisa ter ao menos 8 caracteres.');
+  const cl = { ...src, nome, criado: now(), senha: hashPw(senha), chaves: [], ips: b.copiarIps ? src.ips || [] : [] };
+  await G.createJson(CP(id), cl, 'cluster: duplicar ' + c + ' em ' + id);
+  const tabs = await tablesOf(c);
+  for (const t of tabs) {
+    const recs = b.semDados ? {} : await loadRecs(c, t.id);
+    await createTable(id, t.id, t, recs);
+  }
+  return { ...pub(id, cl), tabelas: tabs.length };
+}
 
-/* ---------- registros ---------- */
+/* ---------- filtros, ordem, seleção ---------- */
+const RESERVED = new Set(['limit', 'offset', 'ordem', 'q', 'select', 'upsert', 'todos', 'funcao', 'campo', 'agrupar', 'formato', 'dados']);
+const OPS = /^(eq|neq|gt|gte|lt|lte|like|ilike|in|is)\.(.*)$/;
+function parseFilters(q) {
+  const out = [];
+  for (const [k, vs] of Object.entries(q)) {
+    if (RESERVED.has(k)) continue;
+    for (const v of [].concat(vs)) {
+      const m = String(v).match(OPS);
+      out.push(m ? { k, op: m[1], v: m[2] } : { k, op: 'eq', v: String(v) });
+    }
+  }
+  return out;
+}
+const isNum = (x) => x !== '' && x !== null && x !== undefined && !isNaN(Number(x));
+const cmp = (a, b) => (isNum(a) && isNum(b) ? Number(a) - Number(b) : String(a) < String(b) ? -1 : String(a) > String(b) ? 1 : 0);
+function likeRe(pat, ci) {
+  const s = String(pat).split('').map((ch) => (ch === '%' ? '.*' : ch === '_' ? '.' : /[A-Za-z0-9 ]/.test(ch) ? ch : '\\' + ch)).join('');
+  return new RegExp('^' + s + '$', ci ? 'i' : '');
+}
+function matchF(r, f) {
+  const val = r[f.k], v = f.v;
+  switch (f.op) {
+    case 'eq': return String(val) === v;
+    case 'neq': return String(val) !== v;
+    case 'gt': return val != null && cmp(val, v) > 0;
+    case 'gte': return val != null && cmp(val, v) >= 0;
+    case 'lt': return val != null && cmp(val, v) < 0;
+    case 'lte': return val != null && cmp(val, v) <= 0;
+    case 'like': return val != null && likeRe(v, false).test(String(val));
+    case 'ilike': return val != null && likeRe(v, true).test(String(val));
+    case 'in': return v.replace(/^\(|\)$/g, '').split(',').map((s) => s.trim()).includes(String(val));
+    case 'is': return v === 'null' ? val == null : String(val) === v;
+    default: return true;
+  }
+}
+function filtered(recs, q) {
+  let arr = Object.values(recs);
+  if (q.q) {
+    const s = String(q.q).toLowerCase();
+    arr = arr.filter((r) => Object.values(r).some((v) => String(v).toLowerCase().includes(s)));
+  }
+  const fl = parseFilters(q);
+  if (fl.length) arr = arr.filter((r) => fl.every((f) => matchF(r, f)));
+  return arr;
+}
+function sortRecs(arr, ordem) {
+  const keys = String(ordem || '-criado').split(',').filter(Boolean).map((s) => ({ k: s.replace(/^-/, ''), d: s.startsWith('-') ? -1 : 1 }));
+  arr.sort((a, b) => {
+    for (const { k, d } of keys) {
+      const x = a[k], y = b[k];
+      if (x === y) continue;
+      if (x === undefined || x === null) return 1;
+      if (y === undefined || y === null) return -1;
+      return (x > y ? 1 : -1) * d;
+    }
+    return 0;
+  });
+}
+function pick(r, sel) {
+  if (!sel) return r;
+  const keys = String(sel).split(',').map((s) => s.trim()).filter(Boolean);
+  if (!keys.length || keys.includes('*')) return r;
+  const o = { id: r.id };
+  for (const k of keys) if (k in r) o[k] = r[k];
+  return o;
+}
+function listRecs(recs, q) {
+  const arr = filtered(recs, q);
+  sortRecs(arr, q.ordem);
+  const limit = Math.min(Math.max(parseInt(q.limit, 10) || 50, 1), 1000);
+  const offset = Math.max(parseInt(q.offset, 10) || 0, 0);
+  return { total: arr.length, limit, offset, registros: arr.slice(offset, offset + limit).map((r) => pick(r, q.select)) };
+}
+function aggregate(recs, q) {
+  const fn = q.funcao || 'count', campo = q.campo, ag = q.agrupar;
+  if (!['count', 'sum', 'avg', 'min', 'max'].includes(fn)) throw bad('funcao deve ser count, sum, avg, min ou max.');
+  if (fn !== 'count' && !campo) throw bad('Informe ?campo= para ' + fn + '.');
+  const arr = filtered(recs, q);
+  const calc = (rows) => {
+    if (fn === 'count') return rows.length;
+    const nums = rows.map((r) => Number(r[campo])).filter((n) => !isNaN(n));
+    if (!nums.length) return null;
+    if (fn === 'sum') return nums.reduce((a, b) => a + b, 0);
+    if (fn === 'avg') return nums.reduce((a, b) => a + b, 0) / nums.length;
+    return fn === 'min' ? Math.min(...nums) : Math.max(...nums);
+  };
+  if (!ag) return { funcao: fn, campo: campo || null, valor: calc(arr) };
+  const groups = {};
+  for (const r of arr) { const k = String(r[ag] == null ? 'null' : r[ag]); (groups[k] = groups[k] || []).push(r); }
+  return { funcao: fn, campo: campo || null, agrupar: ag, grupos: Object.entries(groups).map(([k, rows]) => ({ [ag]: k, valor: calc(rows) })) };
+}
 const newId = () => 'r_' + Date.now().toString(36) + Math.random().toString(36).slice(2, 6);
 function cleanRec(o) {
   if (!o || typeof o !== 'object' || Array.isArray(o)) throw bad('O registro deve ser um objeto JSON.');
@@ -204,25 +332,17 @@ function cleanRec(o) {
   if (JSON.stringify(r).length > 100000) throw bad('Registro grande demais (máx. 100 KB).');
   return r;
 }
-function listRecs(recs, q) {
-  let arr = Object.values(recs);
-  if (q.q) {
-    const s = String(q.q).toLowerCase();
-    arr = arr.filter((r) => Object.values(r).some((v) => String(v).toLowerCase().includes(s)));
+function coerce(meta, data) {
+  const out = { ...data };
+  for (const c of meta.campos || []) {
+    if (!(c.nome in out) || out[c.nome] === null || out[c.nome] === '') continue;
+    const v = out[c.nome];
+    if (c.tipo === 'numero') { const n = Number(v); if (isNaN(n)) throw bad('O campo ' + c.nome + ' deve ser numero.'); out[c.nome] = n; }
+    else if (c.tipo === 'booleano') { if (v === true || v === 'true') out[c.nome] = true; else if (v === false || v === 'false') out[c.nome] = false; else throw bad('O campo ' + c.nome + ' deve ser booleano.'); }
+    else if (c.tipo === 'data') { if (isNaN(Date.parse(v))) throw bad('O campo ' + c.nome + ' deve ser uma data válida.'); }
+    else out[c.nome] = typeof v === 'object' ? JSON.stringify(v) : String(v);
   }
-  const ord = q.ordem || '-criado';
-  const desc = ord.startsWith('-');
-  const k = ord.replace(/^-/, '');
-  arr.sort((a, b) => {
-    const x = a[k], y = b[k];
-    if (x === y) return 0;
-    if (x === undefined) return 1;
-    if (y === undefined) return -1;
-    return (x > y ? 1 : -1) * (desc ? -1 : 1);
-  });
-  const limit = Math.min(Math.max(parseInt(q.limit, 10) || 50, 1), 500);
-  const offset = Math.max(parseInt(q.offset, 10) || 0, 0);
-  return { total: arr.length, limit, offset, registros: arr.slice(offset, offset + limit) };
+  return out;
 }
 function toCsv(rows, campos) {
   const cols = [...new Set(['id', ...campos.map((c) => c.nome), ...rows.flatMap((r) => Object.keys(r))])];
@@ -230,9 +350,36 @@ function toCsv(rows, campos) {
   return '\ufeff' + [cols.join(',')].concat(rows.map((r) => cols.map((k) => esc(r[k])).join(','))).join('\n');
 }
 
-/* ---------- status ---------- */
+/* ---------- openapi e status ---------- */
+function openapi(c, cl, tabs, base) {
+  const paths = {};
+  const tp = (t) => ({ type: 'string', enum: [t] });
+  for (const t of tabs) {
+    const props = { id: { type: 'string' }, criado: { type: 'string', format: 'date-time' }, atualizado: { type: 'string', format: 'date-time' } };
+    for (const f of t.campos || []) props[f.nome] = f.tipo === 'numero' ? { type: 'number' } : f.tipo === 'booleano' ? { type: 'boolean' } : f.tipo === 'data' ? { type: 'string', format: 'date' } : { type: 'string' };
+    const sch = { type: 'object', properties: props };
+    const body = { required: true, content: { 'application/json': { schema: sch } } };
+    const base1 = '/clusters/' + c + '/tabelas/' + t.id + '/registros';
+    const qp = ['limit', 'offset', 'ordem', 'q', 'select'].map((n) => ({ name: n, in: 'query', schema: { type: 'string' } }));
+    paths[base1] = {
+      get: { summary: 'Listar ' + t.nome, tags: [t.id], parameters: qp, responses: { 200: { description: 'ok' } } },
+      post: { summary: 'Criar em ' + t.nome, tags: [t.id], requestBody: body, responses: { 201: { description: 'criado' } } },
+      patch: { summary: 'Atualizar em lote por filtro', tags: [t.id], requestBody: body, responses: { 200: { description: 'ok' } } },
+      delete: { summary: 'Apagar em lote por filtro', tags: [t.id], responses: { 200: { description: 'ok' } } }
+    };
+    const idp = [{ name: 'id', in: 'path', required: true, schema: { type: 'string' } }];
+    paths[base1 + '/{id}'] = {
+      get: { summary: 'Ler um', tags: [t.id], parameters: idp, responses: { 200: { description: 'ok' } } },
+      put: { summary: 'Substituir', tags: [t.id], parameters: idp, requestBody: body, responses: { 200: { description: 'ok' } } },
+      patch: { summary: 'Atualizar', tags: [t.id], parameters: idp, requestBody: body, responses: { 200: { description: 'ok' } } },
+      delete: { summary: 'Apagar', tags: [t.id], parameters: idp, responses: { 200: { description: 'ok' } } }
+    };
+    void tp;
+  }
+  return { openapi: '3.0.3', info: { title: 'Nimbo - ' + cl.nome, version: VERSAO }, servers: [{ url: base }], components: { securitySchemes: { apikey: { type: 'apiKey', in: 'header', name: 'apikey' } } }, security: [{ apikey: [] }], paths };
+}
 async function status(req) {
-  const out = { api: 'ok', versao: '1.0.0', seuIp: clientIp(req) };
+  const out = { api: 'ok', versao: VERSAO, seuIp: clientIp(req) };
   try {
     const [rate, repo] = await Promise.all([G.rate(), G.repoInfo()]);
     out.github = { ok: repo.ok, repo: repo.nome, privado: repo.privado, limite: rate.limit, restantes: rate.remaining, reinicia: rate.reset ? new Date(rate.reset * 1000).toISOString() : null };
@@ -244,7 +391,8 @@ async function status(req) {
 
 /* ---------- roteador ---------- */
 async function route(req, m, p, q) {
-  if (p.length === 0) return ok({ nome: 'Nimbo API', versao: '1.0.0', documentacao: '/API.md' });
+  if (p.length === 0) return ok({ nome: 'Nimbo API', versao: VERSAO, documentacao: '/API.md', saude: '/api/saude' });
+  if (p[0] === 'saude' && m === 'GET') return ok({ ok: true, versao: VERSAO, hora: now() });
   if (p[0] === 'status' && m === 'GET') { adminOnly(req); return ok(await status(req)); }
   if (p[0] !== 'clusters') throw notFound();
 
@@ -253,7 +401,6 @@ async function route(req, m, p, q) {
     if (m === 'POST') { adminOnly(req); return ok(await createCluster(body(req)), 201); }
     throw notFound();
   }
-
   const c = checkId(p[1], 'cluster');
 
   if (p.length === 2) {
@@ -268,17 +415,17 @@ async function route(req, m, p, q) {
       adminOnly(req);
       const b = body(req);
       const cl = await G.updateJson(CP(c), (x) => {
-        if (!x) throw new ApiError(404, 'cluster_nao_encontrado', `Cluster "${c}" não existe.`);
+        if (!x) throw new ApiError(404, 'cluster_nao_encontrado', 'Cluster ' + c + ' não existe.');
         if (b.nome !== undefined) x.nome = String(b.nome).trim() || x.nome;
         if (b.icone !== undefined) x.icone = icon(b.icone);
         return x;
-      }, `cluster: atualizar ${c}`);
+      }, 'cluster: atualizar ' + c);
       return ok(pub(c, cl));
     }
     if (m === 'DELETE') {
       adminOnly(req);
       await loadCluster(c);
-      await G.removeTree(`clusters/${c}`, `cluster: apagar ${c}`);
+      await G.removeTree('clusters/' + c, 'cluster: apagar ' + c);
       return ok({ apagado: c });
     }
     throw notFound();
@@ -286,38 +433,116 @@ async function route(req, m, p, q) {
 
   const sub = p[2];
 
-  if (sub === 'senha' && m === 'PATCH' && p.length === 3) {
-    adminOnly(req);
-    const s = String(body(req).senha || '');
-    if (s.length < 8) throw bad('A senha precisa ter ao menos 8 caracteres.');
-    await loadCluster(c);
-    await G.updateJson(CP(c), (x) => { x.senha = hashPw(s); return x; }, `cluster: trocar senha de ${c}`);
-    return ok({ ok: true });
-  }
-  if (sub === 'ips' && m === 'PUT' && p.length === 3) {
-    adminOnly(req);
-    const ips = cleanIps(body(req).ips);
-    await loadCluster(c);
-    await G.updateJson(CP(c), (x) => { x.ips = ips; return x; }, `cluster: IPs de ${c}`);
-    return ok({ ips });
-  }
-  if (sub === 'permissoes' && m === 'PUT' && p.length === 3) {
-    adminOnly(req);
-    const inp = body(req).permissoes;
-    if (!inp || typeof inp !== 'object') throw bad('"permissoes" deve ser um objeto.');
-    await loadCluster(c);
-    const cl = await G.updateJson(CP(c), (x) => {
-      const out = {};
-      for (const t of Object.keys(x.permissoes || {})) {
-        const v = inp[t] || {};
-        out[t] = { c: !!v.c, r: !!v.r, u: !!v.u, d: !!v.d };
+  if (p.length === 3 && sub !== 'tabelas') {
+    if (sub === 'senha' && m === 'PATCH') {
+      adminOnly(req);
+      const s = String(body(req).senha || '');
+      if (s.length < 8) throw bad('A senha precisa ter ao menos 8 caracteres.');
+      await loadCluster(c);
+      await G.updateJson(CP(c), (x) => { x.senha = hashPw(s); return x; }, 'cluster: trocar senha de ' + c);
+      return ok({ ok: true });
+    }
+    if (sub === 'ips' && m === 'PUT') {
+      adminOnly(req);
+      const ips = cleanIps(body(req).ips);
+      await loadCluster(c);
+      await G.updateJson(CP(c), (x) => { x.ips = ips; return x; }, 'cluster: IPs de ' + c);
+      return ok({ ips });
+    }
+    if (sub === 'permissoes' && m === 'PUT') {
+      adminOnly(req);
+      const inp = body(req).permissoes;
+      if (!inp || typeof inp !== 'object') throw bad('"permissoes" deve ser um objeto.');
+      await loadCluster(c);
+      const cl = await G.updateJson(CP(c), (x) => {
+        const out = {};
+        for (const t of Object.keys(x.permissoes || {})) { const v = inp[t] || {}; out[t] = { c: !!v.c, r: !!v.r, u: !!v.u, d: !!v.d }; }
+        x.permissoes = out;
+        return x;
+      }, 'cluster: permissões de ' + c);
+      return ok({ permissoes: cl.permissoes });
+    }
+    if (sub === 'chaves') {
+      adminOnly(req);
+      if (m === 'GET') { const cl = await loadCluster(c); return ok({ chaves: (cl.chaves || []).map((k) => ({ id: k.id, nome: k.nome, prefixo: k.prefixo, permissao: k.permissao, criado: k.criado })) }); }
+      if (m === 'POST') {
+        const b = body(req);
+        const nome = String(b.nome || '').trim();
+        if (!nome) throw bad('"nome" é obrigatório.');
+        const permissao = b.permissao === 'leitura' ? 'leitura' : 'escrita';
+        const plain = 'nmb_' + crypto.randomBytes(24).toString('hex');
+        const k = { id: 'k_' + crypto.randomBytes(4).toString('hex'), nome, prefixo: plain.slice(0, 10), hash: sha(plain).toString('hex'), permissao, criado: now() };
+        await loadCluster(c);
+        await G.updateJson(CP(c), (x) => { x.chaves = x.chaves || []; x.chaves.push(k); return x; }, 'cluster: nova chave em ' + c);
+        return ok({ id: k.id, nome, permissao, prefixo: k.prefixo, chave: plain, aviso: 'Guarde esta chave agora. Ela não será mostrada de novo.' }, 201);
       }
-      x.permissoes = out;
-      return x;
-    }, `cluster: permissões de ${c}`);
-    return ok({ permissoes: cl.permissoes });
+    }
+    if (sub === 'duplicar' && m === 'POST') { adminOnly(req); return ok(await duplicarCluster(c, body(req)), 201); }
+    if (sub === 'estatisticas' && m === 'GET') {
+      await authCluster(req, c);
+      const tabs = await tablesOf(c);
+      const cl = await loadCluster(c);
+      return ok({ tabelas: tabs.length, registros: tabs.reduce((a, t) => a + t.registros, 0), chaves: (cl.chaves || []).length, ips: (cl.ips || []).length, porTabela: tabs.map((t) => ({ id: t.id, nome: t.nome, registros: t.registros })) });
+    }
+    if (sub === 'atividade' && m === 'GET') { adminOnly(req); await loadCluster(c); return ok({ commits: await G.history('clusters/' + c, 60) }); }
+    if (sub === 'exportar' && m === 'GET') {
+      adminOnly(req);
+      const cl = await loadCluster(c);
+      const tabs = await tablesOf(c);
+      const dump = { nimbo: VERSAO, cluster: { id: c, nome: cl.nome, icone: cl.icone }, tabelas: {} };
+      for (const t of tabs) dump.tabelas[t.id] = { nome: t.nome, icone: t.icone, campos: t.campos, registros: Object.values(await loadRecs(c, t.id)) };
+      return { raw: true, type: 'application/json; charset=utf-8', disposition: 'attachment; filename="' + c + '.json"', body: JSON.stringify(dump, null, 2) };
+    }
+    if (sub === 'importar' && m === 'POST') {
+      adminOnly(req);
+      await loadCluster(c);
+      const tabs = body(req).tabelas;
+      if (!tabs || typeof tabs !== 'object') throw bad('Envie { "tabelas": { nome: { campos, registros } } }.');
+      let total = 0;
+      for (const [nome, def] of Object.entries(tabs)) {
+        const t = slug(nome);
+        if (!t) continue;
+        const meta = (await G.getFile(MP(c, t))) ? await loadMeta(c, t) : null;
+        const regs = {};
+        for (const r of Array.isArray(def.registros) ? def.registros : []) { const id = newId(); regs[id] = { ...cleanRec(r), id, criado: now(), atualizado: now() }; total++; }
+        if (!meta) {
+          await createTable(c, t, { nome, icone: def.icone, campos: def.campos }, regs);
+          await G.updateJson(CP(c), (x) => { x.permissoes = x.permissoes || {}; x.permissoes[t] = FULL(); return x; }, 'cluster: permissões de ' + c + '/' + t);
+        } else {
+          await G.updateJson(RP(c, t), (x) => Object.assign(x || {}, regs), 'importar: registros em ' + c + '/' + t);
+        }
+      }
+      return ok({ importados: total }, 201);
+    }
+    if (sub === 'openapi' && m === 'GET') {
+      await authCluster(req, c);
+      const cl = await loadCluster(c);
+      return ok(openapi(c, cl, await tablesOf(c), 'https://' + (req.headers.host || 'SEU-DOMINIO') + '/api'));
+    }
+    if (sub === 'consulta' && m === 'POST') {
+      const b = body(req);
+      const t = checkId(String(b.tabela || ''), 'tabela');
+      await authCluster(req, c, t, 'r');
+      await loadMeta(c, t);
+      const qq = { limit: b.limite, offset: b.offset, ordem: b.ordem, select: Array.isArray(b.selecionar) ? b.selecionar.join(',') : b.selecionar, q: b.busca };
+      for (const [k, v] of Object.entries(b.filtros || {})) qq[k] = typeof v === 'string' && OPS.test(v) ? v : 'eq.' + v;
+      return ok(listRecs(await loadRecs(c, t), qq));
+    }
+    throw notFound();
   }
 
+  if (sub === 'chaves' && p.length === 4 && m === 'DELETE') {
+    adminOnly(req);
+    await loadCluster(c);
+    const kid = p[3];
+    await G.updateJson(CP(c), (x) => {
+      const n = (x.chaves || []).length;
+      x.chaves = (x.chaves || []).filter((k) => k.id !== kid);
+      if (x.chaves.length === n) throw notFound('Chave não encontrada.');
+      return x;
+    }, 'cluster: revogar chave em ' + c);
+    return ok({ revogada: kid });
+  }
   if (sub !== 'tabelas') throw notFound();
 
   if (p.length === 3) {
@@ -328,9 +553,9 @@ async function route(req, m, p, q) {
       const t = slug(b.id || b.nome);
       if (!t) throw bad('"nome" é obrigatório.');
       await loadCluster(c);
-      if (await G.getFile(MP(c, t))) throw new ApiError(409, 'tabela_existe', `Tabela "${t}" já existe.`);
+      if (await G.getFile(MP(c, t))) throw new ApiError(409, 'tabela_existe', 'Tabela ' + t + ' já existe.');
       await createTable(c, t, b);
-      await G.updateJson(CP(c), (x) => { x.permissoes = x.permissoes || {}; x.permissoes[t] = FULL(); return x; }, `cluster: permissões de ${c}/${t}`);
+      await G.updateJson(CP(c), (x) => { x.permissoes = x.permissoes || {}; x.permissoes[t] = FULL(); return x; }, 'cluster: permissões de ' + c + '/' + t);
       return ok({ id: t, ...(await loadMeta(c, t)), registros: 0 }, 201);
     }
     throw notFound();
@@ -344,20 +569,20 @@ async function route(req, m, p, q) {
       adminOnly(req);
       const b = body(req);
       const meta = await G.updateJson(MP(c, t), (x) => {
-        if (!x) throw new ApiError(404, 'tabela_nao_encontrada', `Tabela "${t}" não existe.`);
+        if (!x) throw new ApiError(404, 'tabela_nao_encontrada', 'Tabela ' + t + ' não existe.');
         if (b.nome !== undefined) x.nome = String(b.nome).trim() || x.nome;
         if (b.icone !== undefined) x.icone = icon(b.icone);
         if (b.campos !== undefined) x.campos = cleanCampos(b.campos);
         return x;
-      }, `tabela: atualizar ${c}/${t}`);
+      }, 'tabela: atualizar ' + c + '/' + t);
       return ok({ id: t, ...meta });
     }
     if (m === 'DELETE') {
       adminOnly(req);
       await loadMeta(c, t);
-      await G.deleteFile(MP(c, t), `tabela: apagar ${c}/${t}`);
-      await G.deleteFile(RP(c, t), `tabela: apagar registros de ${c}/${t}`);
-      await G.updateJson(CP(c), (x) => { delete (x.permissoes || {})[t]; return x; }, `cluster: remover permissões de ${c}/${t}`);
+      await G.deleteFile(MP(c, t), 'tabela: apagar ' + c + '/' + t);
+      await G.deleteFile(RP(c, t), 'tabela: apagar registros de ' + c + '/' + t);
+      await G.updateJson(CP(c), (x) => { delete (x.permissoes || {})[t]; return x; }, 'cluster: remover permissões de ' + c + '/' + t);
       return ok({ apagado: t });
     }
     throw notFound();
@@ -365,6 +590,77 @@ async function route(req, m, p, q) {
 
   const what = p[4];
 
+  if (what === 'duplicar' && m === 'POST' && p.length === 5) {
+    adminOnly(req);
+    const b = body(req);
+    const nt = slug(b.nome);
+    if (!nt) throw bad('"nome" é obrigatório.');
+    const meta = await loadMeta(c, t);
+    if (await G.getFile(MP(c, nt))) throw new ApiError(409, 'tabela_existe', 'Tabela ' + nt + ' já existe.');
+    await createTable(c, nt, { ...meta, nome: b.nome }, b.semDados ? {} : await loadRecs(c, t));
+    await G.updateJson(CP(c), (x) => { x.permissoes = x.permissoes || {}; x.permissoes[nt] = FULL(); return x; }, 'cluster: permissões de ' + c + '/' + nt);
+    return ok({ id: nt }, 201);
+  }
+  if (what === 'esquema' && m === 'GET' && p.length === 5) {
+    await authCluster(req, c, t, 'r');
+    const meta = await loadMeta(c, t);
+    return ok({ id: t, nome: meta.nome, campos: [{ nome: 'id', tipo: 'texto', fixo: true }, ...(meta.campos || []), { nome: 'criado', tipo: 'data', fixo: true }, { nome: 'atualizado', tipo: 'data', fixo: true }] });
+  }
+  if (what === 'estatisticas' && m === 'GET' && p.length === 5) {
+    await authCluster(req, c, t, 'r');
+    const meta = await loadMeta(c, t);
+    const arr = Object.values(await loadRecs(c, t));
+    const campos = (meta.campos || []).map((f) => {
+      const vals = arr.map((r) => r[f.nome]).filter((v) => v !== undefined && v !== null && v !== '');
+      const o = { nome: f.nome, tipo: f.tipo, preenchidos: vals.length, vazios: arr.length - vals.length, distintos: new Set(vals.map(String)).size };
+      if (f.tipo === 'numero' && vals.length) { const n = vals.map(Number); o.min = Math.min(...n); o.max = Math.max(...n); o.media = n.reduce((a, b) => a + b, 0) / n.length; }
+      return o;
+    });
+    return ok({ registros: arr.length, campos });
+  }
+  if (what === 'campos') {
+    adminOnly(req);
+    if (p.length === 5 && m === 'POST') {
+      const b = body(req);
+      const novo = cleanCampos([{ nome: b.nome, tipo: b.tipo || 'texto' }])[0];
+      if (!novo) throw bad('"nome" é obrigatório.');
+      const meta = await G.updateJson(MP(c, t), (x) => {
+        if (!x) throw new ApiError(404, 'tabela_nao_encontrada', 'Tabela ' + t + ' não existe.');
+        if ((x.campos || []).some((f) => f.nome === novo.nome)) throw new ApiError(409, 'campo_existe', 'Campo ' + novo.nome + ' já existe.');
+        x.campos = [...(x.campos || []), novo];
+        return x;
+      }, 'tabela: novo campo em ' + c + '/' + t);
+      return ok({ id: t, ...meta }, 201);
+    }
+    if (p.length === 6 && (m === 'PATCH' || m === 'DELETE')) {
+      const nome = p[5];
+      let renomeado = null;
+      const b = m === 'PATCH' ? body(req) : {};
+      const meta = await G.updateJson(MP(c, t), (x) => {
+        if (!x) throw new ApiError(404, 'tabela_nao_encontrada', 'Tabela ' + t + ' não existe.');
+        const i = (x.campos || []).findIndex((f) => f.nome === nome);
+        if (i < 0) throw notFound('Campo não encontrado.');
+        if (m === 'DELETE') { x.campos.splice(i, 1); return x; }
+        const ch = cleanCampos([{ nome: b.nome || nome, tipo: b.tipo || x.campos[i].tipo }])[0];
+        if (ch.nome !== nome && x.campos.some((f) => f.nome === ch.nome)) throw new ApiError(409, 'campo_existe', 'Campo ' + ch.nome + ' já existe.');
+        if (ch.nome !== nome) renomeado = ch.nome;
+        x.campos[i] = ch;
+        return x;
+      }, 'tabela: ' + (m === 'DELETE' ? 'remover' : 'alterar') + ' campo em ' + c + '/' + t);
+      if (renomeado || (m === 'DELETE' && q.dados === 'true')) {
+        await G.updateJson(RP(c, t), (recs) => {
+          recs = recs || {};
+          for (const r of Object.values(recs)) {
+            if (renomeado && nome in r) { r[renomeado] = r[nome]; delete r[nome]; }
+            if (m === 'DELETE') delete r[nome];
+          }
+          return recs;
+        }, 'tabela: migrar dados do campo em ' + c + '/' + t);
+      }
+      return ok({ id: t, ...meta });
+    }
+    throw notFound();
+  }
   if (what === 'busca' && m === 'GET' && p.length === 5) {
     await authCluster(req, c, t, 'r');
     if (!q.q) throw bad('Informe ?q= para buscar.');
@@ -373,9 +669,9 @@ async function route(req, m, p, q) {
   if (what === 'exportar' && m === 'GET' && p.length === 5) {
     await authCluster(req, c, t, 'r');
     const meta = await loadMeta(c, t);
-    const rows = Object.values(await loadRecs(c, t));
-    if (q.formato === 'csv') return { raw: true, type: 'text/csv; charset=utf-8', disposition: `attachment; filename="${t}.csv"`, body: toCsv(rows, meta.campos || []) };
-    return { raw: true, type: 'application/json; charset=utf-8', disposition: `attachment; filename="${t}.json"`, body: JSON.stringify(rows, null, 2) };
+    const rows = filtered(await loadRecs(c, t), q);
+    if (q.formato === 'csv') return { raw: true, type: 'text/csv; charset=utf-8', disposition: 'attachment; filename="' + t + '.csv"', body: toCsv(rows, meta.campos || []) };
+    return { raw: true, type: 'application/json; charset=utf-8', disposition: 'attachment; filename="' + t + '.json"', body: JSON.stringify(rows, null, 2) };
   }
   if (what === 'historico' && m === 'GET' && p.length === 5) {
     await authCluster(req, c, t, 'r');
@@ -388,37 +684,61 @@ async function route(req, m, p, q) {
     if (m === 'GET') { await authCluster(req, c, t, 'r'); await loadMeta(c, t); return ok(listRecs(await loadRecs(c, t), q)); }
     if (m === 'POST') {
       await authCluster(req, c, t, 'c');
-      await loadMeta(c, t);
-      const data = cleanRec(body(req));
-      let rec;
+      const meta = await loadMeta(c, t);
+      const raw = rawBody(req);
+      const many = Array.isArray(raw);
+      const datas = (many ? raw : [raw]).map((d) => coerce(meta, cleanRec(d)));
+      if (!datas.length || datas.length > 500) throw bad('Envie de 1 a 500 registros.');
+      let created;
       await G.updateJson(RP(c, t), (recs) => {
         recs = recs || {};
-        const id = newId(), now = new Date().toISOString();
-        rec = { ...data, id, criado: now, atualizado: now };
-        recs[id] = rec;
+        const ts = now();
+        created = datas.map((d) => {
+          const ex = q.upsert ? Object.values(recs).find((r) => String(r[q.upsert]) === String(d[q.upsert])) : null;
+          if (ex) { recs[ex.id] = { ...ex, ...d, atualizado: ts }; return recs[ex.id]; }
+          const id = newId();
+          recs[id] = { ...d, id, criado: ts, atualizado: ts };
+          return recs[id];
+        });
         return recs;
-      }, `registro: criar em ${c}/${t}`);
-      return ok(rec, 201);
+      }, 'registro: ' + datas.length + ' em ' + c + '/' + t);
+      return many ? ok({ criados: created.length, registros: created }, 201) : ok(created[0], 201);
+    }
+    if (m === 'PATCH' || m === 'DELETE') {
+      await authCluster(req, c, t, m === 'PATCH' ? 'u' : 'd');
+      const meta = await loadMeta(c, t);
+      if (!parseFilters(q).length && !q.q && q.todos !== 'true') throw bad('Informe filtros (ex.: ?status=eq.novo) ou ?todos=true.');
+      const data = m === 'PATCH' ? coerce(meta, cleanRec(body(req))) : null;
+      let n = 0;
+      await G.updateJson(RP(c, t), (recs) => {
+        recs = recs || {};
+        n = 0;
+        for (const r of filtered(recs, q)) { n++; if (m === 'PATCH') recs[r.id] = { ...r, ...data, atualizado: now() }; else delete recs[r.id]; }
+        return recs;
+      }, 'registro: ' + (m === 'PATCH' ? 'atualizar' : 'apagar') + ' em lote em ' + c + '/' + t);
+      return ok(m === 'PATCH' ? { atualizados: n } : { apagados: n });
     }
     throw notFound();
   }
 
   if (p[5] === 'lote' && p.length === 6 && m === 'POST') {
     await authCluster(req, c, t, 'c');
-    await loadMeta(c, t);
+    const meta = await loadMeta(c, t);
     const arr = body(req).registros;
     if (!Array.isArray(arr) || !arr.length) throw bad('Envie { "registros": [ ... ] }.');
     if (arr.length > 500) throw bad('Máximo de 500 registros por lote.');
-    const datas = arr.map(cleanRec);
+    const datas = arr.map((d) => coerce(meta, cleanRec(d)));
     let created;
     await G.updateJson(RP(c, t), (recs) => {
       recs = recs || {};
-      const now = new Date().toISOString();
-      created = datas.map((d) => { const id = newId(); const r = { ...d, id, criado: now, atualizado: now }; recs[id] = r; return r; });
+      const ts = now();
+      created = datas.map((d) => { const id = newId(); const r = { ...d, id, criado: ts, atualizado: ts }; recs[id] = r; return r; });
       return recs;
-    }, `registro: lote de ${datas.length} em ${c}/${t}`);
+    }, 'registro: lote de ' + datas.length + ' em ' + c + '/' + t);
     return ok({ criados: created.length, registros: created }, 201);
   }
+  if (p[5] === 'contagem' && p.length === 6 && m === 'GET') { await authCluster(req, c, t, 'r'); return ok({ total: filtered(await loadRecs(c, t), q).length }); }
+  if (p[5] === 'agregar' && p.length === 6 && m === 'GET') { await authCluster(req, c, t, 'r'); return ok(aggregate(await loadRecs(c, t), q)); }
 
   if (p.length === 6) {
     const rid = checkRid(p[5]);
@@ -426,18 +746,20 @@ async function route(req, m, p, q) {
       await authCluster(req, c, t, 'r');
       const r = (await loadRecs(c, t))[rid];
       if (!r) throw notFound('Registro não encontrado.');
-      return ok(r);
+      return ok(pick(r, q.select));
     }
-    if (m === 'PATCH') {
+    if (m === 'PATCH' || m === 'PUT') {
       await authCluster(req, c, t, 'u');
-      const data = cleanRec(body(req));
+      const meta = await loadMeta(c, t);
+      const data = coerce(meta, cleanRec(body(req)));
       let rec;
       await G.updateJson(RP(c, t), (recs) => {
         if (!recs || !recs[rid]) throw notFound('Registro não encontrado.');
-        rec = { ...recs[rid], ...data, atualizado: new Date().toISOString() };
+        const o = recs[rid];
+        rec = m === 'PUT' ? { ...data, id: rid, criado: o.criado, atualizado: now() } : { ...o, ...data, atualizado: now() };
         recs[rid] = rec;
         return recs;
-      }, `registro: editar ${rid} em ${c}/${t}`);
+      }, 'registro: editar ' + rid + ' em ' + c + '/' + t);
       return ok(rec);
     }
     if (m === 'DELETE') {
@@ -446,7 +768,7 @@ async function route(req, m, p, q) {
         if (!recs || !recs[rid]) throw notFound('Registro não encontrado.');
         delete recs[rid];
         return recs;
-      }, `registro: apagar ${rid} em ${c}/${t}`);
+      }, 'registro: apagar ' + rid + ' em ' + c + '/' + t);
       return ok({ apagado: rid });
     }
   }
@@ -455,14 +777,13 @@ async function route(req, m, p, q) {
 
 module.exports = async (req, res) => {
   res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Headers', 'content-type,x-api-key,x-cluster-password');
+  res.setHeader('Access-Control-Allow-Headers', 'content-type,x-api-key,x-cluster-password,apikey,authorization');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
   if (req.method === 'OPTIONS') { res.statusCode = 204; return res.end(); }
   try {
     const url = new URL(req.url, 'http://x');
     const p = url.pathname.replace(/^\/api\/?/, '').split('/').filter(Boolean).map(decodeURIComponent);
-    const q = Object.fromEntries(url.searchParams);
-    const out = await route(req, req.method, p, q);
+    const out = await route(req, req.method, p, parseQuery(url));
     if (out.raw) {
       res.statusCode = 200;
       res.setHeader('Content-Type', out.type);
