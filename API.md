@@ -99,3 +99,25 @@ curl -X POST https://SEU-DOMINIO/api/clusters/meu-negocio/tabelas/clientes/regis
   -H 'x-cluster-password: sua-senha' -H 'content-type: application/json' \
   -d '{"nome":"Marina","email":"marina@estudio.com"}'
 ```
+
+
+## API v2 (adições)
+
+Autenticação extra: header `apikey` com uma chave do cluster (`nmb_...`), criada no painel em **Chaves de API**. Chave de leitura só faz operações `R`; chave de escrita segue o CRUD da tabela. Chaves são guardadas só como hash e a completa só aparece na criação.
+
+| Rota | O que faz |
+|---|---|
+| `GET/POST /clusters/:c/chaves` · `DELETE /clusters/:c/chaves/:id` | Lista, cria e revoga chaves de API |
+| `POST /clusters/:c/duplicar` | Duplica cluster, tabelas e registros (`nome`, `senha`, `copiarIps`) |
+| `GET /clusters/:c/estatisticas` | Totais e registros por tabela |
+| `GET /clusters/:c/atividade` | Commits recentes do cluster |
+| `GET /clusters/:c/exportar` · `POST /clusters/:c/importar` | Baixa / importa o cluster em JSON |
+| `GET /clusters/:c/openapi` | Esquema OpenAPI 3 do cluster |
+| `POST /clusters/:c/consulta` | Consulta com `tabela`, `filtros`, `ordem`, `limite`, `selecionar` |
+| `POST /clusters/:c/tabelas/:t/duplicar` | Duplica tabela (`nome`, `semDados`) |
+| `GET /clusters/:c/tabelas/:t/esquema` · `/estatisticas` | Campos com fixos; preenchidos/distintos/min/média/max |
+| `POST/PATCH/DELETE /clusters/:c/tabelas/:t/campos[/:nome]` | Adiciona, renomeia (migra dados) e remove campos |
+| `GET .../registros/contagem` · `/agregar?funcao=count\|sum\|avg\|min\|max&campo=` | Contagem e agregação |
+| `PATCH/DELETE .../registros?campo=eq.valor` | Atualiza/apaga em lote com filtro (ou `?todos=true`) |
+
+Filtros na listagem: `?campo=operador.valor` com `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `like`, `ilike`, `in`, `is`. Criação aceita array de registros e `?upsert=campo`. Saúde pública: `GET /saude`.
