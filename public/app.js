@@ -668,7 +668,7 @@ function vDocs(){
 }
 
 /* ---------- roteador ---------- */
-const ROTAS_UI=[[/^\/?$/,()=>store.get(KEY)?vClusters():vInicio()],[/^\/login$/,vLogin],[/^\/novo$/,vNovo],[/^\/c\/([a-z0-9-]+)(?:\/(visao|tabelas|chaves|conectar|atividade|senha|ips|crud|sql|banco|auth|storage|realtime|webhooks|advisors|backups|config))?$/,vCluster],[/^\/c\/([a-z0-9-]+)\/t\/([a-z0-9-]+)$/,vTabela],[/^\/docs$/,vDocs]];
+const ROTAS_UI=[[/^\/?$/,(a,v)=>store.get(KEY)?vClusters(a,v):vInicio()],[/^\/login$/,vLogin],[/^\/novo$/,vNovo],[/^\/c\/([a-z0-9-]+)(?:\/(visao|tabelas|chaves|conectar|atividade|senha|ips|crud|sql|banco|auth|storage|realtime|webhooks|advisors|backups|config))?$/,vCluster],[/^\/c\/([a-z0-9-]+)\/t\/([a-z0-9-]+)$/,vTabela],[/^\/docs$/,vDocs]];
 let seq=0;
 async function render(){
   const my=++seq;const h=location.hash.replace(/^#/,'')||'/';
