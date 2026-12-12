@@ -136,3 +136,28 @@ Filtros na listagem: `?campo=operador.valor` com `eq`, `neq`, `gt`, `gte`, `lt`,
 | `GET/DELETE /clusters/:c/storage/:bucket/:arquivo` | Baixa e apaga um arquivo. |
 | `GET/POST /clusters/:c/webhooks` · `DELETE /clusters/:c/webhooks/:id` | Webhooks de `registro.criado`, `registro.atualizado` e `registro.apagado` (POST na URL com evento e dados). |
 | `GET /clusters/:c/advisors` | Checagens de segurança e organização do cluster. |
+
+## Supabase primeiro, GitHub quando encher
+
+O arquivo `public/nimbo-client.js` é o cliente de transbordo: escreve no Supabase
+e, se ele recusar por espaço/limite (402, 403, 413, 429, 507 ou erro de quota),
+salva no Nimbo, ou seja, no repo de dados do GitHub. A leitura junta os dois
+lados sem duplicar `id`, marcando `_onde: "supabase"` ou `"nimbo-github"`.
+
+```html
+<script src="https://nimbo-pi.vercel.app/nimbo-client.js"></script>
+<script>
+  const db = NimboClient({
+    supabaseUrl: 'https://SEU-REF.supabase.co',
+    supabaseKey: 'SUA-CHAVE-DO-SUPABASE',
+    nimboUrl: 'https://nimbo-pi.vercel.app',
+    cluster: 'teste',
+    nimboKey: 'CHAVE-DO-CLUSTER'
+  });
+  await db.insert('clientes', { nome: 'Marina' });
+  const linhas = await db.select('clientes');
+</script>
+```
+
+Pré-requisitos: a tabela precisa existir nos dois lados com o mesmo nome, e a
+chave do cluster precisa ter permissão C/R na tabela (aba Permissões do painel).
