@@ -129,7 +129,7 @@ function vInicio(){
       </ul>
       <div class="ini-cta" style="justify-content:flex-start"><a class="btn primary big" href="#/${store.get(KEY)?'':'login'}">${store.get(KEY)?'Ir pro dashboard':'Começar agora'} ${I('arrow-right',17)}</a></div>
     </section>
-    <footer class="ini-foot"><span class="ini-logo" style="font-size:16px"><img src="/logo.svg" alt="" width="30" height="25">Nimbo</span><nav class="ini-nav" style="display:flex;margin:0"><a href="#/docs">API</a><a href="https://github.com/LLGGJ/nimbo" target="_blank" rel="noopener">GitHub</a><a href="#/login">Entrar</a></nav><span>Feito por Diego Itermann</span></footer>
+    <footer class="ini-foot"><span class="ini-logo" style="font-size:16px"><img src="/logo.svg" alt="" width="30" height="25">Nimbo</span><nav class="ini-nav" style="display:flex;margin:0"><a href="#/docs">API</a><a href="https://github.com/LLGGJ/nimbo" target="_blank" rel="noopener">GitHub</a><a href="#/login">Entrar</a></nav><span>Open source · MIT</span></footer>
   </div>`;
   window.scrollTo(0,0);
 }
@@ -344,7 +344,7 @@ function tabSql(cl){
   const hist=JSON.parse(store.get('nimbo.sqlhist.'+cl.id)||'[]');
   return `<div class="sql-wrap">
     <div class="card sql-card">
-      <div class="row between"><h2>${I('terminal',19)}SQL Editor</h2>
+      <div class="row between"><h2>${I('terminal',19)}Consulta</h2>
       <div class="row"><select id="sqlModelo" aria-label="Modelos de SQL"><option value="">Modelos…</option>${modelos.map(([n,q])=>`<option value="${esc(q)}">${n}</option>`).join('')}</select>
       <button class="btn primary" data-act="sqlRun">${I('play',16)}Executar <kbd>Ctrl ⏎</kbd></button></div></div>
       <p class="mut">SELECT, INSERT, UPDATE e DELETE direto nas tuas tabelas. UPDATE e DELETE exigem WHERE, pra não apagar tudo sem querer.</p>
@@ -383,7 +383,7 @@ async function tabAuth(cl){
   const base=location.origin+'/api/clusters/'+cl.id;
   return `<div class="card"><div class="row between"><h2>${I('fingerprint',19)}Usuários</h2><button class="btn primary" data-act="novoUsuario">${I('plus',16)}Novo usuário</button></div>
     <p class="mut">Login dos teus apps neste cluster. Cadastro e login devolvem um token de 7 dias; com ele, o app lê e escreve respeitando as <a href="#/c/${esc(cl.id)}/crud">permissões</a> de cada tabela.</p>
-    ${usuarios.length?`<div class="gw2"><table class="dg crud"><thead><tr><th>Usuário</th><th>Nome</th><th>Criado</th><th>Último login</th><th></th></tr></thead><tbody>
+    ${usuarios.length?`<div class="gw2"><table class="dg crud auth-table"><thead><tr><th>Usuário</th><th>Nome</th><th>Criado</th><th>Último login</th><th></th></tr></thead><tbody>
       ${usuarios.map(u=>`<tr><td>${tile('users',26)}<b>${esc(u.email)}</b></td><td>${esc(u.nome||'—')}</td><td>${fmtD(u.criado)}</td><td>${u.ultimoLogin?fmt(u.ultimoLogin):'nunca'}</td>
       <td class="ck2"><button class="btn sm ic danger-o" data-act="delUsuario" data-id="${esc(u.id)}" data-email="${esc(u.email)}" aria-label="Remover ${esc(u.email)}">${I('trash-2',14)}</button></td></tr>`).join('')}
     </tbody></table></div>`:vazio('users','Nenhum usuário ainda','Cria o primeiro usuário ou deixa teu app cadastrar pela API.',`<button class="btn primary" data-act="novoUsuario">${I('plus',16)}Novo usuário</button>`)}

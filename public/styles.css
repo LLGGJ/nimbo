@@ -752,3 +752,9 @@ textarea{resize:vertical}
   .hero h1{font-size:30px}
   .login .card{padding:20px;border-radius:12px}
 }
+.bucket-card{padding:14px}
+.sql-box textarea{min-height:220px}
+@media(max-width:640px){
+  .auth-table th:nth-child(3),.auth-table td:nth-child(3){display:none}
+  pre{font-size:11.5px}
+}
