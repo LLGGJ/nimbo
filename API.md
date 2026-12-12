@@ -121,3 +121,18 @@ Autenticação extra: header `apikey` com uma chave do cluster (`nmb_...`), cria
 | `PATCH/DELETE .../registros?campo=eq.valor` | Atualiza/apaga em lote com filtro (ou `?todos=true`) |
 
 Filtros na listagem: `?campo=operador.valor` com `eq`, `neq`, `gt`, `gte`, `lt`, `lte`, `like`, `ilike`, `in`, `is`. Criação aceita array de registros e `?upsert=campo`. Saúde pública: `GET /saude`.
+
+## API v2.1 (produtos estilo Supabase)
+
+| Rota | O que faz |
+|---|---|
+| `POST /clusters/:c/sql` | `{ "sql": "SELECT * FROM clientes WHERE idade >= 18 ORDER BY nome LIMIT 25" }`. Suporta SELECT (com `count(*)`), INSERT, UPDATE e DELETE; UPDATE/DELETE exigem WHERE. Respeita chave, senha+IP, token de usuário e o CRUD da tabela. |
+| `POST /clusters/:c/auth/cadastro` | Cadastra usuário do app (`email`, `senha`, `nome`) e devolve `{ usuario, token }`. Público. |
+| `POST /clusters/:c/auth/login` | Login do usuário; token assinado válido por 7 dias. |
+| `GET /clusters/:c/auth/eu` | Usuário do `Authorization: Bearer TOKEN`. O token também lê/escreve nas tabelas conforme o CRUD. |
+| `GET /clusters/:c/auth/usuarios` · `DELETE /clusters/:c/auth/usuarios/:id` | Lista e remove usuários (chave mestra). Senha guardada só como hash scrypt. |
+| `GET/POST /clusters/:c/storage` | Lista e cria buckets. |
+| `GET/POST/DELETE /clusters/:c/storage/:bucket` | Lista arquivos, envia arquivo (`nome`, `tipo`, `base64`, até ~1 MB) e apaga o bucket. |
+| `GET/DELETE /clusters/:c/storage/:bucket/:arquivo` | Baixa e apaga um arquivo. |
+| `GET/POST /clusters/:c/webhooks` · `DELETE /clusters/:c/webhooks/:id` | Webhooks de `registro.criado`, `registro.atualizado` e `registro.apagado` (POST na URL com evento e dados). |
+| `GET /clusters/:c/advisors` | Checagens de segurança e organização do cluster. |

@@ -2,7 +2,7 @@
 const crypto = require('crypto');
 const G = require('../lib/github');
 const { ApiError } = G;
-const VERSAO = '2.0.0';
+const VERSAO = '2.1.0';
 
 /* ---------- utilidades ---------- */
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
@@ -108,6 +108,11 @@ async function authCluster(req, c, t, op) {
   if (!key && !pw) { addFail(ip); throw new ApiError(401, 'nao_autenticado', 'Envie o header apikey (chave do cluster), x-cluster-password ou x-api-key.'); }
   const cl = await loadCluster(c);
   let perfil = 'escrita';
+  const tok = bearer && bearer.includes('.') ? verifyToken(bearer) : null;
+  if (tok && tok.c === c) {
+    if (op && t) { const p = (cl.permissoes || {})[t]; if (!p || !p[op]) throw new ApiError(403, 'sem_permissao', 'Sem permissão ' + op.toUpperCase() + ' na tabela ' + t + '.'); }
+    return { admin: false, cluster: cl, usuario: tok };
+  }
   if (key) {
     const h = sha(key).toString('hex');
     const k = (cl.chaves || []).find((x) => x.hash === h);
@@ -389,6 +394,178 @@ async function status(req) {
   return out;
 }
 
+
+/* ---------- v2.1: SQL, Auth, Storage, Webhooks, Advisors ---------- */
+const AP = (c) => 'clusters/' + c + '/_auth.json';
+const STP = (c, b) => 'clusters/' + c + '/_storage/' + b;
+async function loadAuth(c) { const f = await G.getFile(AP(c)); return f && f.json ? f.json : { usuarios: [] }; }
+const pubUser = (u) => ({ id: u.id, email: u.email, nome: u.nome || '', criado: u.criado, ultimoLogin: u.ultimoLogin || null, confirmado: u.confirmado !== false });
+function signToken(c, u) {
+  const seg = process.env.NIMBO_API_KEY || '';
+  if (!seg) throw new ApiError(500, 'configuracao', 'Defina NIMBO_API_KEY na Vercel para usar Auth.');
+  const payload = Buffer.from(JSON.stringify({ c, sub: u.id, email: u.email, exp: Math.floor(Date.now() / 1000) + 7 * 86400 })).toString('base64url');
+  const sig = crypto.createHmac('sha256', seg).update(payload).digest('base64url');
+  return payload + '.' + sig;
+}
+function verifyToken(tok) {
+  const seg = process.env.NIMBO_API_KEY || '';
+  if (!seg || !tok || !tok.includes('.')) return null;
+  const [payload, sig] = tok.split('.');
+  const exp = crypto.createHmac('sha256', seg).update(payload).digest('base64url');
+  if (!crypto.timingSafeEqual(sha(sig), sha(exp))) return null;
+  try { const d = JSON.parse(Buffer.from(payload, 'base64url').toString('utf8')); return d.exp > Date.now() / 1000 ? d : null; } catch { return null; }
+}
+async function fireWebhooks(c, evento, dados) {
+  try {
+    const cl = await loadCluster(c);
+    for (const w of cl.webhooks || []) {
+      if (w.eventos && !w.eventos.includes(evento) && !w.eventos.includes('*')) continue;
+      fetch(w.url, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ evento, cluster: c, dados, hora: now() }) }).catch(() => {});
+    }
+  } catch { /* webhook nunca derruba a operação */ }
+}
+function advisors(c, cl, tabs) {
+  const out = [];
+  const add = (nivel, titulo, detalhe, aba) => out.push({ nivel, titulo, detalhe, aba });
+  if (!(cl.ips || []).length) add('aviso', 'Nenhum IP autorizado', 'A senha do cluster só funciona de IPs autorizados. Sem IP cadastrado, só a chave de API e a chave mestra entram.', 'ips');
+  if (!(cl.chaves || []).length) add('info', 'Sem chave de API', 'Crie uma chave de leitura ou escrita para conectar apps sem usar a senha do cluster.', 'chaves');
+  if ((cl.chaves || []).some((k) => k.permissao === 'escrita')) add('info', 'Chave com escrita ativa', 'Quem tiver essa chave pode criar, editar e apagar registros nas tabelas permitidas. Revogue se vazou.', 'chaves');
+  for (const t of tabs) {
+    const p = (cl.permissoes || {})[t.id] || {};
+    if (p.d) add('aviso', 'Apagar liberado em ' + t.nome, 'A permissão D está ligada: chave/senha do cluster pode apagar registros de ' + t.nome + '.', 'crud');
+    if (!p.r && !p.c && !p.u && !p.d) add('info', t.nome + ' fechada para a API', 'Nenhuma operação liberada: só a chave mestra acessa ' + t.nome + '.', 'crud');
+    if (!(t.campos || []).length) add('info', t.nome + ' sem campos', 'Tabela sem campos definidos aceita qualquer JSON. Defina campos para validar os dados.', 'tabelas');
+    if (t.registros > 5000) add('aviso', t.nome + ' com muitos registros', t.registros + ' registros num arquivo só deixam leitura e escrita mais lentas. Pense em arquivar os antigos.', 'tabelas');
+  }
+  if (!tabs.length) add('info', 'Cluster vazio', 'Crie a primeira tabela para começar a guardar dados.', 'tabelas');
+  return out;
+}
+/* mini SQL: SELECT/INSERT/UPDATE/DELETE sobre as tabelas JSON */
+function sqlTokens(sql) {
+  const out = []; let i = 0;
+  while (i < sql.length) {
+    const ch = sql[i];
+    if (/\s/.test(ch)) { i++; continue; }
+    if (ch === "'") { let s = ''; i++; while (i < sql.length) { if (sql[i] === "'") { if (sql[i + 1] === "'") { s += "'"; i += 2; } else { i++; break; } } else s += sql[i++]; } out.push({ t: 'str', v: s }); continue; }
+    if (/[0-9]/.test(ch) || (ch === '-' && /[0-9]/.test(sql[i + 1] || ''))) { let s = ''; while (i < sql.length && /[0-9.\-]/.test(sql[i])) s += sql[i++]; out.push({ t: 'num', v: Number(s) }); continue; }
+    if (/[A-Za-z_]/.test(ch)) { let s = ''; while (i < sql.length && /[A-Za-z0-9_]/.test(sql[i])) s += sql[i++]; out.push({ t: 'id', v: s }); continue; }
+    const two = sql.slice(i, i + 2);
+    if (['!=', '<>', '>=', '<='].includes(two)) { out.push({ t: 'op', v: two }); i += 2; continue; }
+    if ('=<>(),*;'.includes(ch)) { out.push({ t: 'op', v: ch }); i++; continue; }
+    throw bad('Caractere inesperado no SQL: ' + ch);
+  }
+  return out;
+}
+function parseSql(sql) {
+  const tk = sqlTokens(String(sql || '').trim().replace(/;+\s*$/, ''));
+  let i = 0;
+  const peek = () => tk[i], next = () => tk[i++];
+  const kw = (w) => peek() && peek().t === 'id' && peek().v.toUpperCase() === w;
+  const eatKw = (w) => { if (!kw(w)) throw bad('Esperava ' + w + ' no SQL.'); i++; };
+  const eatOp = (o) => { const x = next(); if (!x || x.v !== o) throw bad('Esperava "' + o + '" no SQL.'); };
+  const ident = () => { const x = next(); if (!x || x.t !== 'id') throw bad('Esperava um nome no SQL.'); return x.v; };
+  const valor = () => {
+    const x = next(); if (!x) throw bad('Faltou um valor no SQL.');
+    if (x.t === 'str' || x.t === 'num') return x.v;
+    if (x.t === 'id') { const u = x.v.toUpperCase(); if (u === 'TRUE') return true; if (u === 'FALSE') return false; if (u === 'NULL') return null; }
+    throw bad('Valor inválido no SQL (use texto entre aspas simples, número, true, false ou null).');
+  };
+  const conds = () => {
+    const out = [];
+    for (;;) {
+      const campo = ident();
+      if (kw('IS')) { i++; const nao = kw('NOT'); if (nao) i++; eatKw('NULL'); out.push({ k: campo, op: nao ? 'neq' : 'is', v: 'null' }); }
+      else if (kw('LIKE') || kw('ILIKE')) { const op = next().v.toLowerCase(); out.push({ k: campo, op, v: String(valor()) }); }
+      else {
+        const o = next(); if (!o || o.t !== 'op') throw bad('Esperava um operador (=, !=, >, <, >=, <=).');
+        const mapa = { '=': 'eq', '!=': 'neq', '<>': 'neq', '>': 'gt', '>=': 'gte', '<': 'lt', '<=': 'lte' };
+        if (!mapa[o.v]) throw bad('Operador não suportado: ' + o.v);
+        out.push({ k: campo, op: mapa[o.v], v: String(valor()) });
+      }
+      if (kw('AND')) { i++; continue; }
+      return out;
+    }
+  };
+  const cmd = (next() || {}).v;
+  const up = String(cmd || '').toUpperCase();
+  if (up === 'SELECT') {
+    let cols = null, count = false;
+    if (peek() && peek().v === '*') { i++; }
+    else if (kw('COUNT')) { i++; eatOp('('); eatOp('*'); eatOp(')'); count = true; if (kw('AS')) { i++; ident(); } }
+    else { cols = [ident()]; while (peek() && peek().v === ',') { i++; cols.push(ident()); } }
+    eatKw('FROM');
+    const tabela = ident();
+    let where = [], ordem = null, limite = 100, offset = 0;
+    if (kw('WHERE')) { i++; where = conds(); }
+    if (kw('ORDER')) { i++; eatKw('BY'); const c = ident(); let d = ''; if (kw('DESC')) { i++; d = '-'; } else if (kw('ASC')) i++; ordem = d + c; }
+    if (kw('LIMIT')) { i++; limite = Math.min(Math.max(parseInt(valor(), 10) || 100, 1), 1000); }
+    if (kw('OFFSET')) { i++; offset = Math.max(parseInt(valor(), 10) || 0, 0); }
+    return { tipo: 'select', tabela, cols, count, where, ordem, limite, offset };
+  }
+  if (up === 'INSERT') {
+    eatKw('INTO'); const tabela = ident(); eatOp('(');
+    const cols = [ident()]; while (peek() && peek().v === ',') { i++; cols.push(ident()); }
+    eatOp(')'); eatKw('VALUES');
+    const linhas = [];
+    for (;;) {
+      eatOp('('); const vals = [valor()]; while (peek() && peek().v === ',') { i++; vals.push(valor()); } eatOp(')');
+      if (vals.length !== cols.length) throw bad('VALUES com ' + vals.length + ' valores para ' + cols.length + ' colunas.');
+      const o = {}; cols.forEach((c, j) => { o[c] = vals[j]; }); linhas.push(o);
+      if (peek() && peek().v === ',') { i++; continue; }
+      return { tipo: 'insert', tabela, linhas };
+    }
+  }
+  if (up === 'UPDATE') {
+    const tabela = ident(); eatKw('SET');
+    const sets = {};
+    for (;;) { const c = ident(); eatOp('='); sets[c] = valor(); if (peek() && peek().v === ',') { i++; continue; } break; }
+    if (!kw('WHERE')) throw bad('UPDATE sem WHERE é perigoso demais. Adicione um WHERE.');
+    i++; return { tipo: 'update', tabela, sets, where: conds() };
+  }
+  if (up === 'DELETE') {
+    eatKw('FROM'); const tabela = ident();
+    if (!kw('WHERE')) throw bad('DELETE sem WHERE é perigoso demais. Adicione um WHERE.');
+    i++; return { tipo: 'delete', tabela, where: conds() };
+  }
+  throw bad('SQL suportado: SELECT, INSERT, UPDATE e DELETE (com WHERE no UPDATE/DELETE).');
+}
+async function runSql(req, c, sql) {
+  const q = parseSql(sql);
+  const t = checkId(q.tabela, 'tabela');
+  const op = q.tipo === 'select' ? 'r' : q.tipo === 'insert' ? 'c' : q.tipo === 'update' ? 'u' : 'd';
+  await authCluster(req, c, t, op);
+  const meta = await loadMeta(c, t);
+  const match = (r) => (q.where || []).every((f) => matchF(r, f));
+  if (q.tipo === 'select') {
+    let arr = Object.values(await loadRecs(c, t)).filter(match);
+    if (q.count) return { comando: 'SELECT', tabela: t, colunas: ['total'], linhas: [{ total: arr.length }], total: arr.length };
+    sortRecs(arr, q.ordem || '-criado');
+    const total = arr.length;
+    arr = arr.slice(q.offset, q.offset + q.limite);
+    const cols = q.cols || ['id', ...(meta.campos || []).map((f) => f.nome), 'criado', 'atualizado'];
+    return { comando: 'SELECT', tabela: t, colunas: cols, linhas: arr.map((r) => pick(r, cols.join(','))), total };
+  }
+  if (q.tipo === 'insert') {
+    const datas = q.linhas.map((d) => coerce(meta, cleanRec(d)));
+    let created;
+    await G.updateJson(RP(c, t), (recs) => {
+      recs = recs || {}; const ts = now();
+      created = datas.map((d) => { const id = newId(); recs[id] = { ...d, id, criado: ts, atualizado: ts }; return recs[id]; });
+      return recs;
+    }, 'sql: insert em ' + c + '/' + t);
+    fireWebhooks(c, 'registro.criado', { tabela: t, registros: created });
+    return { comando: 'INSERT', tabela: t, afetados: created.length, linhas: created };
+  }
+  let n = 0;
+  await G.updateJson(RP(c, t), (recs) => {
+    recs = recs || {}; n = 0;
+    for (const r of Object.values(recs)) if (match(r)) { n++; if (q.tipo === 'update') recs[r.id] = { ...r, ...coerce(meta, cleanRec(q.sets)), atualizado: now() }; else delete recs[r.id]; }
+    return recs;
+  }, 'sql: ' + q.tipo + ' em ' + c + '/' + t);
+  fireWebhooks(c, q.tipo === 'update' ? 'registro.atualizado' : 'registro.apagado', { tabela: t, afetados: n });
+  return { comando: q.tipo.toUpperCase(), tabela: t, afetados: n };
+}
+
 /* ---------- roteador ---------- */
 async function route(req, m, p, q) {
   if (p.length === 0) return ok({ nome: 'Nimbo API', versao: VERSAO, documentacao: '/API.md', saude: '/api/saude' });
@@ -528,6 +705,42 @@ async function route(req, m, p, q) {
       for (const [k, v] of Object.entries(b.filtros || {})) qq[k] = typeof v === 'string' && OPS.test(v) ? v : 'eq.' + v;
       return ok(listRecs(await loadRecs(c, t), qq));
     }
+    if (sub === 'sql' && m === 'POST') { await loadCluster(c); return ok(await runSql(req, c, body(req).sql)); }
+    if (sub === 'advisors' && m === 'GET') { adminOnly(req); const cl = await loadCluster(c); return ok({ advisors: advisors(c, cl, await tablesOf(c)) }); }
+    if (sub === 'webhooks') {
+      adminOnly(req);
+      if (m === 'GET') { const cl = await loadCluster(c); return ok({ webhooks: cl.webhooks || [] }); }
+      if (m === 'POST') {
+        const b = body(req);
+        const url = String(b.url || '');
+        if (!/^https?:\/\//.test(url)) throw bad('"url" precisa começar com http:// ou https://');
+        const w = { id: 'w_' + crypto.randomBytes(4).toString('hex'), nome: String(b.nome || 'webhook').slice(0, 60), url, eventos: Array.isArray(b.eventos) && b.eventos.length ? b.eventos.map(String) : ['*'], criado: now() };
+        await loadCluster(c);
+        await G.updateJson(CP(c), (x) => { x.webhooks = x.webhooks || []; x.webhooks.push(w); return x; }, 'cluster: novo webhook em ' + c);
+        return ok(w, 201);
+      }
+    }
+    if (sub === 'storage') {
+      adminOnly(req);
+      if (m === 'GET') {
+        await loadCluster(c);
+        const dirs = await G.listDir('clusters/' + c + '/_storage');
+        const buckets = [];
+        for (const d of dirs.filter((x) => x.type === 'dir')) {
+          const files = await G.listDir(d.path);
+          buckets.push({ nome: d.name, arquivos: files.filter((f) => f.type === 'file' && f.name !== '_bucket.json').length });
+        }
+        return ok({ buckets });
+      }
+      if (m === 'POST') {
+        const nome = slug(body(req).nome);
+        if (!nome) throw bad('"nome" do bucket é obrigatório.');
+        await loadCluster(c);
+        if (await G.getFile(STP(c, nome) + '/_bucket.json')) throw new ApiError(409, 'bucket_existe', 'Bucket ' + nome + ' já existe.');
+        await G.createJson(STP(c, nome) + '/_bucket.json', { nome, criado: now() }, 'storage: criar bucket ' + c + '/' + nome);
+        return ok({ nome, arquivos: 0 }, 201);
+      }
+    }
     throw notFound();
   }
 
@@ -542,6 +755,106 @@ async function route(req, m, p, q) {
       return x;
     }, 'cluster: revogar chave em ' + c);
     return ok({ revogada: kid });
+  }
+  if (sub === 'webhooks' && p.length === 4 && m === 'DELETE') {
+    adminOnly(req);
+    await loadCluster(c);
+    await G.updateJson(CP(c), (x) => {
+      const n = (x.webhooks || []).length;
+      x.webhooks = (x.webhooks || []).filter((w) => w.id !== p[3]);
+      if (x.webhooks.length === n) throw notFound('Webhook não encontrado.');
+      return x;
+    }, 'cluster: remover webhook em ' + c);
+    return ok({ removido: p[3] });
+  }
+  if (sub === 'auth') {
+    const acao = p[3];
+    if (p.length === 4 && acao === 'usuarios' && m === 'GET') { adminOnly(req); await loadCluster(c); const a = await loadAuth(c); return ok({ usuarios: a.usuarios.map(pubUser) }); }
+    if (p.length === 4 && (acao === 'cadastro' || acao === 'usuarios') && m === 'POST') {
+      if (acao === 'usuarios') adminOnly(req);
+      const b = body(req);
+      const email = String(b.email || '').trim().toLowerCase();
+      const senha = String(b.senha || '');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad('E-mail inválido.');
+      if (senha.length < 6) throw bad('A senha precisa ter ao menos 6 caracteres.');
+      await loadCluster(c);
+      const u = { id: 'u_' + crypto.randomBytes(6).toString('hex'), email, nome: String(b.nome || '').slice(0, 80), senha: hashPw(senha), criado: now(), ultimoLogin: null, confirmado: true };
+      await G.updateJson(AP(c), (x) => {
+        x = x && x.usuarios ? x : { usuarios: [] };
+        if (x.usuarios.some((y) => y.email === email)) throw new ApiError(409, 'email_existe', 'Já existe usuário com esse e-mail.');
+        x.usuarios.push(u);
+        return x;
+      }, 'auth: novo usuário em ' + c);
+      return ok({ usuario: pubUser(u), token: signToken(c, u) }, 201);
+    }
+    if (p.length === 4 && acao === 'login' && m === 'POST') {
+      const b = body(req);
+      const email = String(b.email || '').trim().toLowerCase();
+      await loadCluster(c);
+      const a = await loadAuth(c);
+      const u = a.usuarios.find((y) => y.email === email);
+      if (!u || !checkPw(String(b.senha || ''), u.senha)) { addFail(clientIp(req)); throw new ApiError(401, 'login_invalido', 'E-mail ou senha incorretos.'); }
+      u.ultimoLogin = now();
+      await G.updateJson(AP(c), (x) => { const y = (x.usuarios || []).find((z) => z.id === u.id); if (y) y.ultimoLogin = u.ultimoLogin; return x; }, 'auth: login em ' + c);
+      return ok({ usuario: pubUser(u), token: signToken(c, u) });
+    }
+    if (p.length === 4 && acao === 'eu' && m === 'GET') {
+      const tok = verifyToken(String(req.headers.authorization || '').replace(/^Bearer\s+/i, ''));
+      if (!tok || tok.c !== c) throw new ApiError(401, 'token_invalido', 'Token ausente, inválido ou expirado.');
+      const a = await loadAuth(c);
+      const u = a.usuarios.find((y) => y.id === tok.sub);
+      if (!u) throw notFound('Usuário não encontrado.');
+      return ok({ usuario: pubUser(u) });
+    }
+    if (p.length === 5 && acao === 'usuarios' && m === 'DELETE') {
+      adminOnly(req);
+      await loadCluster(c);
+      await G.updateJson(AP(c), (x) => {
+        x = x && x.usuarios ? x : { usuarios: [] };
+        const n = x.usuarios.length;
+        x.usuarios = x.usuarios.filter((y) => y.id !== p[4]);
+        if (x.usuarios.length === n) throw notFound('Usuário não encontrado.');
+        return x;
+      }, 'auth: remover usuário em ' + c);
+      return ok({ removido: p[4] });
+    }
+    throw notFound();
+  }
+  if (sub === 'storage') {
+    adminOnly(req);
+    const bucket = checkId(p[3], 'bucket');
+    await loadCluster(c);
+    if (!(await G.getFile(STP(c, bucket) + '/_bucket.json'))) throw notFound('Bucket ' + bucket + ' não existe.');
+    if (p.length === 4) {
+      if (m === 'GET') {
+        const files = (await G.listDir(STP(c, bucket))).filter((f) => f.type === 'file' && f.name !== '_bucket.json');
+        const arquivos = [];
+        for (const f of files) { const d = await G.getFile(f.path); if (d && d.json) arquivos.push({ nome: d.json.nome, tipo: d.json.tipo, tamanho: d.json.tamanho, criado: d.json.criado }); }
+        return ok({ bucket, arquivos });
+      }
+      if (m === 'POST') {
+        const b = body(req);
+        const nome = String(b.nome || '').replace(/[^A-Za-z0-9._-]+/g, '-').replace(/^\.+/, '').slice(0, 120);
+        if (!nome) throw bad('"nome" do arquivo é obrigatório.');
+        const base64 = String(b.base64 || '');
+        if (!base64 || base64.length > 1400000) throw bad('Arquivo ausente ou grande demais (máx. ~1 MB).');
+        const meta = { nome, tipo: String(b.tipo || 'application/octet-stream').slice(0, 100), tamanho: Math.floor(base64.length * 3 / 4), base64, criado: now() };
+        const path = STP(c, bucket) + '/' + nome + '.json';
+        const cur = await G.getFile(path);
+        await G.putFile(path, meta, 'storage: enviar ' + c + '/' + bucket + '/' + nome, cur && cur.sha);
+        return ok({ nome, tipo: meta.tipo, tamanho: meta.tamanho, criado: meta.criado }, 201);
+      }
+      if (m === 'DELETE') { await G.removeTree(STP(c, bucket), 'storage: apagar bucket ' + c + '/' + bucket); return ok({ apagado: bucket }); }
+    }
+    if (p.length === 5) {
+      const nome = p[4].replace(/[^A-Za-z0-9._-]+/g, '-');
+      const path = STP(c, bucket) + '/' + nome + '.json';
+      const f = await G.getFile(path);
+      if (!f || !f.json) throw notFound('Arquivo não encontrado.');
+      if (m === 'GET') return { raw: true, type: f.json.tipo || 'application/octet-stream', disposition: 'attachment; filename="' + f.json.nome + '"', body: Buffer.from(f.json.base64, 'base64') };
+      if (m === 'DELETE') { await G.deleteFile(path, 'storage: apagar ' + c + '/' + bucket + '/' + nome); return ok({ apagado: nome }); }
+    }
+    throw notFound();
   }
   if (sub !== 'tabelas') throw notFound();
 
@@ -702,6 +1015,7 @@ async function route(req, m, p, q) {
         });
         return recs;
       }, 'registro: ' + datas.length + ' em ' + c + '/' + t);
+      fireWebhooks(c, 'registro.criado', { tabela: t, registros: created });
       return many ? ok({ criados: created.length, registros: created }, 201) : ok(created[0], 201);
     }
     if (m === 'PATCH' || m === 'DELETE') {
@@ -760,6 +1074,7 @@ async function route(req, m, p, q) {
         recs[rid] = rec;
         return recs;
       }, 'registro: editar ' + rid + ' em ' + c + '/' + t);
+      fireWebhooks(c, 'registro.atualizado', { tabela: t, registro: rec });
       return ok(rec);
     }
     if (m === 'DELETE') {
@@ -769,6 +1084,7 @@ async function route(req, m, p, q) {
         delete recs[rid];
         return recs;
       }, 'registro: apagar ' + rid + ' em ' + c + '/' + t);
+      fireWebhooks(c, 'registro.apagado', { tabela: t, id: rid });
       return ok({ apagado: rid });
     }
   }

@@ -10,7 +10,7 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const fmt=d=>d?new Date(d).toLocaleString('pt-BR',{dateStyle:'short',timeStyle:'short'}):'';
 const fmtD=d=>d?new Date(d).toLocaleDateString('pt-BR'):'';
 const traduzCommit=m=>String(m||'').replace(/^registro: criar em [^/]+\/(.+)$/,'Criou um registro em $1').replace(/^registro: editar \S+ em [^/]+\/(.+)$/,'Editou um registro em $1').replace(/^registro: apagar \S+ em [^/]+\/(.+)$/,'Apagou um registro em $1').replace(/^tabela: criar (.+) em .+$/,'Criou a tabela $1').replace(/^cluster: criar (.+)$/,'Criou o cluster $1').replace(/^cluster: nova chave em .+$/,'Criou uma chave de API').replace(/^cluster: revogar chave em .+$/,'Revogou uma chave de API');
-const ICONS={"activity": "<path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\" />", "arrow-down": "<path d=\"M12 5v14\" /> <path d=\"m19 12-7 7-7-7\" />", "arrow-left": "<path d=\"m12 19-7-7 7-7\" /> <path d=\"M19 12H5\" />", "arrow-right": "<path d=\"M5 12h14\" /> <path d=\"m12 5 7 7-7 7\" />", "arrow-up": "<path d=\"m5 12 7-7 7 7\" /> <path d=\"M12 19V5\" />", "arrow-up-down": "<path d=\"m21 16-4 4-4-4\" /> <path d=\"M17 20V4\" /> <path d=\"m3 8 4-4 4 4\" /> <path d=\"M7 4v16\" />", "arrow-up-right": "<path d=\"M7 7h10v10\" /> <path d=\"M7 17 17 7\" />", "book-open": "<path d=\"M12 5v16\" /> <path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\" />", "braces": "<path d=\"M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1\" /> <path d=\"M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1\" />", "calendar": "<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" />", "calendar-days": "<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"M8 13h.01\" /> <path d=\"M12 13h.01\" /> <path d=\"M16 13h.01\" /> <path d=\"M8 17h.01\" /> <path d=\"M12 17h.01\" /> <path d=\"M16 17h.01\" />", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /> <path d=\"M18 17V9\" /> <path d=\"M13 17V5\" /> <path d=\"M8 17v-3\" />", "check": "<path d=\"M20 6 9 17l-5-5\" />", "chevron-down": "<path d=\"m6 9 6 6 6-6\" />", "chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />", "circle-alert": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\" /> <line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\" />", "circle-check": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m16 9-5.5 5.5L8 12\" />", "cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\" />", "columns-3": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <path d=\"M9 3v18\" /> <path d=\"M15 3v18\" />", "compass": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z\" />", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\" /> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\" />", "database": "<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\" /> <path d=\"M3 5v14a9 3 0 0 0 18 0V5\" /> <path d=\"M3 12a9 3 0 0 0 18 0\" />", "download": "<path d=\"M12 15V3\" /> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /> <path d=\"m7 10 5 5 5-5\" />", "dumbbell": "<path d=\"M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z\" /> <path d=\"m2.5 21.5 1.4-1.4\" /> <path d=\"m20.1 3.9 1.4-1.4\" /> <path d=\"M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z\" /> <path d=\"m9.6 14.4 4.8-4.8\" />", "ellipsis": "<circle cx=\"12\" cy=\"12\" r=\"1\" /> <circle cx=\"19\" cy=\"12\" r=\"1\" /> <circle cx=\"5\" cy=\"12\" r=\"1\" />", "external-link": "<path d=\"M15 3h6v6\" /> <path d=\"M10 14 21 3\" /> <path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\" />", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />", "eye-off": "<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49\" /> <path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\" /> <path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\" /> <path d=\"m2 2 20 20\" />", "file-json": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /> <path d=\"M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1\" /> <path d=\"M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1\" />", "file-spreadsheet": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /> <path d=\"M8 13h2\" /> <path d=\"M14 13h2\" /> <path d=\"M8 17h2\" /> <path d=\"M14 17h2\" />", "filter": "<path d=\"M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z\" />", "flask-conical": "<path d=\"M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2\" /> <path d=\"M6.453 15h11.094\" /> <path d=\"M8.5 2h7\" />", "folder-open": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\" />", "gamepad-2": "<line x1=\"6\" x2=\"10\" y1=\"11\" y2=\"11\" /> <line x1=\"8\" x2=\"8\" y1=\"9\" y2=\"13\" /> <line x1=\"15\" x2=\"15.01\" y1=\"12\" y2=\"12\" /> <line x1=\"18\" x2=\"18.01\" y1=\"10\" y2=\"10\" /> <path d=\"M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5\" />", "gauge": "<path d=\"m12 14 4-4\" /> <path d=\"M3.34 19a10 10 0 1 1 17.32 0\" />", "git-commit-horizontal": "<circle cx=\"12\" cy=\"12\" r=\"3\" /> <line x1=\"3\" x2=\"9\" y1=\"12\" y2=\"12\" /> <line x1=\"15\" x2=\"21\" y1=\"12\" y2=\"12\" />", "graduation-cap": "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\" /> <path d=\"M22 10v6\" /> <path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\" />", "hash": "<line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\" /> <line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\" /> <line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\" /> <line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\" />", "headphones": "<path d=\"M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3\" />", "heart": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\" />", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" /> <path d=\"M12 7v5l4 2\" />", "inbox": "<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\" /> <path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11\" />", "key-round": "<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\" /> <circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />", "layers": "<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\" /> <path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\" /> <path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\" />", "layout-dashboard": "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\" /> <rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\" />", "leaf": "<path d=\"M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20\" /> <path d=\"M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13\" />", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /> <path d=\"M9 18h6\" /> <path d=\"M10 22h4\" />", "list-checks": "<path d=\"M13 5h8\" /> <path d=\"M13 12h8\" /> <path d=\"M13 19h8\" /> <path d=\"m3 17 2 2 4-4\" /> <path d=\"m3 7 2 2 4-4\" />", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />", "log-out": "<path d=\"m16 17 5-5-5-5\" /> <path d=\"M21 12H9\" /> <path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\" />", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\" /> <path d=\"M12 22V12\" /> <polyline points=\"3.29 7 12 12 20.71 7\" /> <path d=\"m7.5 4.27 9 5.15\" />", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />", "play": "<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" />", "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />", "refresh-cw": "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /> <path d=\"M21 3v5h-5\" /> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /> <path d=\"M8 16H3v5\" />", "rocket": "<path d=\"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5\" /> <path d=\"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09\" /> <path d=\"M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z\" /> <path d=\"M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05\" />", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" />", "search": "<path d=\"m21 21-4.34-4.34\" /> <circle cx=\"11\" cy=\"11\" r=\"8\" />", "search-x": "<path d=\"m13.5 8.5-5 5\" /> <path d=\"m8.5 8.5 5 5\" /> <circle cx=\"11\" cy=\"11\" r=\"8\" /> <path d=\"m21 21-4.3-4.3\" />", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /> <path d=\"m9 12 2 2 4-4\" />", "shopping-cart": "<path d=\"m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18\" /> <path d=\"M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25\" /> <circle cx=\"18\" cy=\"20\" r=\"2\" /> <circle cx=\"8\" cy=\"20\" r=\"2\" />", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" /> <path d=\"M20 2v4\" /> <path d=\"M22 4h-4\" /> <circle cx=\"4\" cy=\"20\" r=\"2\" />", "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\" />", "table-2": "<path d=\"M3 9h18\" /> <path d=\"M9 3v18\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" />", "terminal": "<path d=\"M12 19h8\" /> <path d=\"m4 17 6-6-6-6\" />", "text": "<path d=\"M21 5H3\" /> <path d=\"M15 12H3\" /> <path d=\"M17 19H3\" />", "toggle-left": "<circle cx=\"9\" cy=\"12\" r=\"3\" /> <rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"7\" />", "trash-2": "<path d=\"M10 11v6\" /> <path d=\"M14 11v6\" /> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /> <path d=\"M3 6h18\" /> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />", "type": "<path d=\"M12 4v16\" /> <path d=\"M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2\" /> <path d=\"M9 20h6\" />", "upload": "<path d=\"M12 3v12\" /> <path d=\"m17 8-5-5-5 5\" /> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <path d=\"M16 3.128a4 4 0 0 1 0 7.744\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" />", "utensils": "<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\" /> <path d=\"M7 2v20\" /> <path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7\" />", "wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\" /> <path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\" />", "wifi": "<path d=\"M12 20h.01\" /> <path d=\"M2 8.82a15 15 0 0 1 20 0\" /> <path d=\"M5 12.859a10 10 0 0 1 14 0\" /> <path d=\"M8.5 16.429a5 5 0 0 1 7 0\" />", "x": "<path d=\"M18 6 6 18\" /> <path d=\"m6 6 12 12\" />", "zap": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" />"};
+const ICONS={"activity": "<path d=\"M22 12h-2.48a2 2 0 0 0-1.93 1.46l-2.35 8.36a.25.25 0 0 1-.48 0L9.24 2.18a.25.25 0 0 0-.48 0l-2.35 8.36A2 2 0 0 1 4.49 12H2\" />", "archive": "<rect width=\"20\" height=\"5\" x=\"2\" y=\"3\" rx=\"1\" /> <path d=\"M4 8v11a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8\" /> <path d=\"M10 12h4\" />", "arrow-down": "<path d=\"M12 5v14\" /> <path d=\"m19 12-7 7-7-7\" />", "arrow-left": "<path d=\"m12 19-7-7 7-7\" /> <path d=\"M19 12H5\" />", "arrow-right": "<path d=\"M5 12h14\" /> <path d=\"m12 5 7 7-7 7\" />", "arrow-up": "<path d=\"m5 12 7-7 7 7\" /> <path d=\"M12 19V5\" />", "arrow-up-down": "<path d=\"m21 16-4 4-4-4\" /> <path d=\"M17 20V4\" /> <path d=\"m3 8 4-4 4 4\" /> <path d=\"M7 4v16\" />", "arrow-up-right": "<path d=\"M7 7h10v10\" /> <path d=\"M7 17 17 7\" />", "bell": "<path d=\"M10.268 21a2 2 0 0 0 3.464 0\" /> <path d=\"M3.262 15.326A1 1 0 0 0 4 17h16a1 1 0 0 0 .74-1.673C19.41 13.956 18 12.499 18 8A6 6 0 0 0 6 8c0 4.499-1.411 5.956-2.738 7.326\" />", "book-open": "<path d=\"M12 5v16\" /> <path d=\"M20.001 19A2 2 0 0 0 22 17V5a2 2 0 0 0-1.999-2L16 3.002A5 5 0 0 0 12 5a5 5 0 0 0-4-2H4a2 2 0 0 0-2 2v12a2 2 0 0 0 1.999 2H8a5 5 0 0 1 4 2 5 5 0 0 1 4-2z\" />", "braces": "<path d=\"M8 3H7a2 2 0 0 0-2 2v5a2 2 0 0 1-2 2 2 2 0 0 1 2 2v5c0 1.1.9 2 2 2h1\" /> <path d=\"M16 21h1a2 2 0 0 0 2-2v-5c0-1.1.9-2 2-2a2 2 0 0 1-2-2V5a2 2 0 0 0-2-2h-1\" />", "calendar": "<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" />", "calendar-days": "<path d=\"M8 2v3\" /> <path d=\"M16 2v3\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" /> <path d=\"M3 9h18\" /> <path d=\"M8 13h.01\" /> <path d=\"M12 13h.01\" /> <path d=\"M16 13h.01\" /> <path d=\"M8 17h.01\" /> <path d=\"M12 17h.01\" /> <path d=\"M16 17h.01\" />", "chart-column": "<path d=\"M3 3v16a2 2 0 0 0 2 2h16\" /> <path d=\"M18 17V9\" /> <path d=\"M13 17V5\" /> <path d=\"M8 17v-3\" />", "check": "<path d=\"M20 6 9 17l-5-5\" />", "chevron-down": "<path d=\"m6 9 6 6 6-6\" />", "chevron-left": "<path d=\"m15 18-6-6 6-6\" />", "chevron-right": "<path d=\"m9 18 6-6-6-6\" />", "circle-alert": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <line x1=\"12\" x2=\"12\" y1=\"8\" y2=\"12\" /> <line x1=\"12\" x2=\"12.01\" y1=\"16\" y2=\"16\" />", "circle-check": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m16 9-5.5 5.5L8 12\" />", "cloud": "<path d=\"M17.5 19H9a7 7 0 1 1 6.71-9h1.79a4.5 4.5 0 1 1 0 9\" />", "columns-3": "<rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <path d=\"M9 3v18\" /> <path d=\"M15 3v18\" />", "command": "<path d=\"M15 6v12a3 3 0 1 0 3-3H6a3 3 0 1 0 3 3V6a3 3 0 1 0-3 3h12a3 3 0 1 0-3-3\" />", "compass": "<circle cx=\"12\" cy=\"12\" r=\"10\" /> <path d=\"m16.24 7.76-1.804 5.411a2 2 0 0 1-1.265 1.265L7.76 16.24l1.804-5.411a2 2 0 0 1 1.265-1.265z\" />", "copy": "<rect width=\"14\" height=\"14\" x=\"8\" y=\"8\" rx=\"2\" ry=\"2\" /> <path d=\"M4 16c-1.1 0-2-.9-2-2V4c0-1.1.9-2 2-2h10c1.1 0 2 .9 2 2\" />", "database": "<ellipse cx=\"12\" cy=\"5\" rx=\"9\" ry=\"3\" /> <path d=\"M3 5v14a9 3 0 0 0 18 0V5\" /> <path d=\"M3 12a9 3 0 0 0 18 0\" />", "download": "<path d=\"M12 15V3\" /> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" /> <path d=\"m7 10 5 5 5-5\" />", "dumbbell": "<path d=\"M17.596 12.768a2 2 0 1 0 2.829-2.829l-1.768-1.767a2 2 0 0 0 2.828-2.829l-2.828-2.828a2 2 0 0 0-2.829 2.828l-1.767-1.768a2 2 0 1 0-2.829 2.829z\" /> <path d=\"m2.5 21.5 1.4-1.4\" /> <path d=\"m20.1 3.9 1.4-1.4\" /> <path d=\"M5.343 21.485a2 2 0 1 0 2.829-2.828l1.767 1.768a2 2 0 1 0 2.829-2.829l-6.364-6.364a2 2 0 1 0-2.829 2.829l1.768 1.767a2 2 0 0 0-2.828 2.829z\" /> <path d=\"m9.6 14.4 4.8-4.8\" />", "ellipsis": "<circle cx=\"12\" cy=\"12\" r=\"1\" /> <circle cx=\"19\" cy=\"12\" r=\"1\" /> <circle cx=\"5\" cy=\"12\" r=\"1\" />", "external-link": "<path d=\"M15 3h6v6\" /> <path d=\"M10 14 21 3\" /> <path d=\"M18 13v6a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h6\" />", "eye": "<path d=\"M2.062 12.348a1 1 0 0 1 0-.696 10.75 10.75 0 0 1 19.876 0 1 1 0 0 1 0 .696 10.75 10.75 0 0 1-19.876 0\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />", "eye-off": "<path d=\"M10.733 5.076a10.744 10.744 0 0 1 11.205 6.575 1 1 0 0 1 0 .696 10.8 10.8 0 0 1-1.444 2.49\" /> <path d=\"M14.084 14.158a3 3 0 0 1-4.242-4.242\" /> <path d=\"M17.479 17.499a10.75 10.75 0 0 1-15.417-5.151 1 1 0 0 1 0-.696 10.75 10.75 0 0 1 4.446-5.143\" /> <path d=\"m2 2 20 20\" />", "file-json": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /> <path d=\"M10 12a1 1 0 0 0-1 1v1a1 1 0 0 1-1 1 1 1 0 0 1 1 1v1a1 1 0 0 0 1 1\" /> <path d=\"M14 18a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1 1 1 0 0 1-1-1v-1a1 1 0 0 0-1-1\" />", "file-spreadsheet": "<path d=\"M6 22a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h8a2.4 2.4 0 0 1 1.704.706l3.588 3.588A2.4 2.4 0 0 1 20 8v12a2 2 0 0 1-2 2z\" /> <path d=\"M14 2v5a1 1 0 0 0 1 1h5\" /> <path d=\"M8 13h2\" /> <path d=\"M14 13h2\" /> <path d=\"M8 17h2\" /> <path d=\"M14 17h2\" />", "filter": "<path d=\"M10 20a1 1 0 0 0 .553.895l2 1A1 1 0 0 0 14 21v-7a2 2 0 0 1 .517-1.341L21.74 4.67A1 1 0 0 0 21 3H3a1 1 0 0 0-.742 1.67l7.225 7.989A2 2 0 0 1 10 14z\" />", "fingerprint": "<path d=\"M12 10a2 2 0 0 0-2 2c0 1.02-.1 2.51-.26 4\" /> <path d=\"M14 13.12c0 2.38 0 6.38-1 8.88\" /> <path d=\"M17.29 21.02c.12-.6.43-2.3.5-3.02\" /> <path d=\"M2 12a10 10 0 0 1 18-6\" /> <path d=\"M2 16h.01\" /> <path d=\"M21.8 16c.2-2 .131-5.354 0-6\" /> <path d=\"M5 19.5C5.5 18 6 15 6 12a6 6 0 0 1 .34-2\" /> <path d=\"M8.65 22c.21-.66.45-1.32.57-2\" /> <path d=\"M9 6.8a6 6 0 0 1 9 5.2v2\" />", "flask-conical": "<path d=\"M14 2v6a2 2 0 0 0 .245.96l5.51 10.08A2 2 0 0 1 18 22H6a2 2 0 0 1-1.755-2.96l5.51-10.08A2 2 0 0 0 10 8V2\" /> <path d=\"M6.453 15h11.094\" /> <path d=\"M8.5 2h7\" />", "folder-open": "<path d=\"m6 14 1.5-2.9A2 2 0 0 1 9.24 10H20a2 2 0 0 1 1.94 2.5l-1.54 6a2 2 0 0 1-1.95 1.5H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h3.9a2 2 0 0 1 1.69.9l.81 1.2a2 2 0 0 0 1.67.9H18a2 2 0 0 1 2 2v2\" />", "gamepad-2": "<line x1=\"6\" x2=\"10\" y1=\"11\" y2=\"11\" /> <line x1=\"8\" x2=\"8\" y1=\"9\" y2=\"13\" /> <line x1=\"15\" x2=\"15.01\" y1=\"12\" y2=\"12\" /> <line x1=\"18\" x2=\"18.01\" y1=\"10\" y2=\"10\" /> <path d=\"M17.32 5H6.68a4 4 0 0 0-3.978 3.59l-.017.152C2.604 9.416 2 14.456 2 16a3 3 0 0 0 3 3c1 0 1.5-.5 2-1l1.414-1.414A2 2 0 0 1 9.828 16h4.344a2 2 0 0 1 1.414.586L17 18c.5.5 1 1 2 1a3 3 0 0 0 3-3c0-1.545-.604-6.584-.685-7.258q-.01-.075-.017-.151A4 4 0 0 0 17.32 5\" />", "gauge": "<path d=\"m12 14 4-4\" /> <path d=\"M3.34 19a10 10 0 1 1 17.32 0\" />", "git-branch": "<path d=\"M15 6a9 9 0 0 0-9 9V3\" /> <circle cx=\"18\" cy=\"6\" r=\"3\" /> <circle cx=\"6\" cy=\"18\" r=\"3\" />", "git-commit-horizontal": "<circle cx=\"12\" cy=\"12\" r=\"3\" /> <line x1=\"3\" x2=\"9\" y1=\"12\" y2=\"12\" /> <line x1=\"15\" x2=\"21\" y1=\"12\" y2=\"12\" />", "graduation-cap": "<path d=\"M21.42 10.922a1 1 0 0 0-.019-1.838L12.83 5.18a2 2 0 0 0-1.66 0L2.6 9.08a1 1 0 0 0 0 1.832l8.57 3.908a2 2 0 0 0 1.66 0z\" /> <path d=\"M22 10v6\" /> <path d=\"M6 12.5V16a6 3 0 0 0 12 0v-3.5\" />", "hard-drive": "<path d=\"M10 16h.01\" /> <path d=\"M2.212 11.577a2 2 0 0 0-.212.896V18a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-5.527a2 2 0 0 0-.212-.896L18.55 5.11A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z\" /> <path d=\"M21.946 12.013H2.054\" /> <path d=\"M6 16h.01\" />", "hash": "<line x1=\"4\" x2=\"20\" y1=\"9\" y2=\"9\" /> <line x1=\"4\" x2=\"20\" y1=\"15\" y2=\"15\" /> <line x1=\"10\" x2=\"8\" y1=\"3\" y2=\"21\" /> <line x1=\"16\" x2=\"14\" y1=\"3\" y2=\"21\" />", "headphones": "<path d=\"M3 14h3a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-7a9 9 0 0 1 18 0v7a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3\" />", "heart": "<path d=\"M2 9.5a5.5 5.5 0 0 1 9.591-3.676.56.56 0 0 0 .818 0A5.49 5.49 0 0 1 22 9.5c0 2.29-1.5 4-3 5.5l-5.492 5.313a2 2 0 0 1-3 .019L5 15c-1.5-1.5-3-3.2-3-5.5\" />", "history": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" /> <path d=\"M12 7v5l4 2\" />", "inbox": "<polyline points=\"22 12 16 12 14 15 10 15 8 12 2 12\" /> <path d=\"M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11\" />", "key-round": "<path d=\"M2.586 17.414A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814a6.5 6.5 0 1 0-4-4z\" /> <circle cx=\"16.5\" cy=\"7.5\" r=\".5\" fill=\"currentColor\" />", "key-square": "<path d=\"M12.4 2.7a2.5 2.5 0 0 1 3.4 0l5.5 5.5a2.5 2.5 0 0 1 0 3.4l-3.7 3.7a2.5 2.5 0 0 1-3.4 0L8.7 9.8a2.5 2.5 0 0 1 0-3.4z\" /> <path d=\"m14 7 3 3\" /> <path d=\"m9.4 10.6-6.814 6.814A2 2 0 0 0 2 18.828V21a1 1 0 0 0 1 1h3a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h1a1 1 0 0 0 1-1v-1a1 1 0 0 1 1-1h.172a2 2 0 0 0 1.414-.586l.814-.814\" />", "layers": "<path d=\"M12.83 2.18a2 2 0 0 0-1.66 0L2.6 6.08a1 1 0 0 0 0 1.83l8.58 3.91a2 2 0 0 0 1.66 0l8.58-3.9a1 1 0 0 0 0-1.83z\" /> <path d=\"M2 12a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 12\" /> <path d=\"M2 17a1 1 0 0 0 .58.91l8.6 3.91a2 2 0 0 0 1.65 0l8.58-3.9A1 1 0 0 0 22 17\" />", "layout-dashboard": "<rect width=\"7\" height=\"9\" x=\"3\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"5\" x=\"14\" y=\"3\" rx=\"1\" /> <rect width=\"7\" height=\"9\" x=\"14\" y=\"12\" rx=\"1\" /> <rect width=\"7\" height=\"5\" x=\"3\" y=\"16\" rx=\"1\" />", "leaf": "<path d=\"M11 20a10 10 0 0 0 10-10 25.9 25.9 0 0 0-1.04-7.281 1 1 0 0 0-1.755-.325C15.833 5.5 13 5.5 9.8 6.1A7 7 0 0 0 11 20\" /> <path d=\"M2 21a5 5 0 0 1 2.911-4.544C7.613 15.212 8.351 15.24 11 13\" />", "lightbulb": "<path d=\"M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5\" /> <path d=\"M9 18h6\" /> <path d=\"M10 22h4\" />", "list-checks": "<path d=\"M13 5h8\" /> <path d=\"M13 12h8\" /> <path d=\"M13 19h8\" /> <path d=\"m3 17 2 2 4-4\" /> <path d=\"m3 7 2 2 4-4\" />", "lock": "<rect width=\"18\" height=\"11\" x=\"3\" y=\"11\" rx=\"2\" ry=\"2\" /> <path d=\"M7 11V7a5 5 0 0 1 10 0v4\" />", "log-out": "<path d=\"m16 17 5-5-5-5\" /> <path d=\"M21 12H9\" /> <path d=\"M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4\" />", "package": "<path d=\"M11 21.73a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16V8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73z\" /> <path d=\"M12 22V12\" /> <polyline points=\"3.29 7 12 12 20.71 7\" /> <path d=\"m7.5 4.27 9 5.15\" />", "pause": "<rect x=\"14\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\" /> <rect x=\"5\" y=\"3\" width=\"5\" height=\"18\" rx=\"1\" />", "pencil": "<path d=\"M21.174 6.812a1 1 0 0 0-3.986-3.987L3.842 16.174a2 2 0 0 0-.5.83l-1.321 4.352a.5.5 0 0 0 .623.622l4.353-1.32a2 2 0 0 0 .83-.497z\" /> <path d=\"m15 5 4 4\" />", "play": "<path d=\"M5 5a2 2 0 0 1 3.008-1.728l11.997 6.998a2 2 0 0 1 .003 3.458l-12 7A2 2 0 0 1 5 19z\" />", "plug": "<path d=\"M12 22v-5\" /> <path d=\"M15 8V2\" /> <path d=\"M17 8a1 1 0 0 1 1 1v4a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V9a1 1 0 0 1 1-1z\" /> <path d=\"M9 8V2\" />", "plus": "<path d=\"M5 12h14\" /> <path d=\"M12 5v14\" />", "radio": "<path d=\"M16.247 7.761a6 6 0 0 1 0 8.478\" /> <path d=\"M19.075 4.933a10 10 0 0 1 0 14.134\" /> <path d=\"M4.925 19.067a10 10 0 0 1 0-14.134\" /> <path d=\"M7.753 16.239a6 6 0 0 1 0-8.478\" /> <circle cx=\"12\" cy=\"12\" r=\"2\" />", "refresh-cw": "<path d=\"M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8\" /> <path d=\"M21 3v5h-5\" /> <path d=\"M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16\" /> <path d=\"M8 16H3v5\" />", "rocket": "<path d=\"M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5\" /> <path d=\"M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09\" /> <path d=\"M9 12a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.4 22.4 0 0 1-4 2z\" /> <path d=\"M9 12H4s.55-3.03 2-4c1.62-1.08 5 .05 5 .05\" />", "rotate-ccw": "<path d=\"M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8\" /> <path d=\"M3 3v5h5\" />", "save": "<path d=\"M15.2 3a2 2 0 0 1 1.4.6l3.8 3.8a2 2 0 0 1 .6 1.4V19a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z\" /> <path d=\"M17 21v-7a1 1 0 0 0-1-1H8a1 1 0 0 0-1 1v7\" /> <path d=\"M7 3v4a1 1 0 0 0 1 1h7\" />", "search": "<path d=\"m21 21-4.34-4.34\" /> <circle cx=\"11\" cy=\"11\" r=\"8\" />", "search-x": "<path d=\"m13.5 8.5-5 5\" /> <path d=\"m8.5 8.5 5 5\" /> <circle cx=\"11\" cy=\"11\" r=\"8\" /> <path d=\"m21 21-4.3-4.3\" />", "server": "<rect width=\"20\" height=\"8\" x=\"2\" y=\"2\" rx=\"2\" ry=\"2\" /> <rect width=\"20\" height=\"8\" x=\"2\" y=\"14\" rx=\"2\" ry=\"2\" /> <line x1=\"6\" x2=\"6.01\" y1=\"6\" y2=\"6\" /> <line x1=\"6\" x2=\"6.01\" y1=\"18\" y2=\"18\" />", "settings": "<path d=\"M9.671 4.136a2.34 2.34 0 0 1 4.659 0 2.34 2.34 0 0 0 3.319 1.915 2.34 2.34 0 0 1 2.33 4.033 2.34 2.34 0 0 0 0 3.831 2.34 2.34 0 0 1-2.33 4.033 2.34 2.34 0 0 0-3.319 1.915 2.34 2.34 0 0 1-4.659 0 2.34 2.34 0 0 0-3.32-1.915 2.34 2.34 0 0 1-2.33-4.033 2.34 2.34 0 0 0 0-3.831A2.34 2.34 0 0 1 6.35 6.051a2.34 2.34 0 0 0 3.319-1.915\" /> <circle cx=\"12\" cy=\"12\" r=\"3\" />", "shield-check": "<path d=\"M20 13c0 5-3.5 7.5-7.66 8.95a1 1 0 0 1-.67-.01C7.5 20.5 4 18 4 13V6a1 1 0 0 1 1-1c2 0 4.5-1.2 6.24-2.72a1.17 1.17 0 0 1 1.52 0C14.51 3.81 17 5 19 5a1 1 0 0 1 1 1z\" /> <path d=\"m9 12 2 2 4-4\" />", "shopping-cart": "<path d=\"m2.05 2.05 1.099-.028a1 1 0 0 1 1.008.815l2.69 14.347A1 1 0 0 0 7.83 18H18\" /> <path d=\"M4.563 5h16.435a1 1 0 0 1 .981 1.204l-1.026 6.226A2 2 0 0 1 18.962 14H6.25\" /> <circle cx=\"18\" cy=\"20\" r=\"2\" /> <circle cx=\"8\" cy=\"20\" r=\"2\" />", "sparkles": "<path d=\"M11.017 2.814a1 1 0 0 1 1.966 0l1.051 5.558a2 2 0 0 0 1.594 1.594l5.558 1.051a1 1 0 0 1 0 1.966l-5.558 1.051a2 2 0 0 0-1.594 1.594l-1.051 5.558a1 1 0 0 1-1.966 0l-1.051-5.558a2 2 0 0 0-1.594-1.594l-5.558-1.051a1 1 0 0 1 0-1.966l5.558-1.051a2 2 0 0 0 1.594-1.594z\" /> <path d=\"M20 2v4\" /> <path d=\"M22 4h-4\" /> <circle cx=\"4\" cy=\"20\" r=\"2\" />", "star": "<path d=\"M11.525 2.295a.53.53 0 0 1 .95 0l2.31 4.679a2.12 2.12 0 0 0 1.595 1.16l5.166.756a.53.53 0 0 1 .294.904l-3.736 3.638a2.12 2.12 0 0 0-.611 1.878l.882 5.14a.53.53 0 0 1-.771.56l-4.618-2.428a2.12 2.12 0 0 0-1.973 0L6.396 21.01a.53.53 0 0 1-.77-.56l.881-5.139a2.12 2.12 0 0 0-.611-1.879L2.16 9.795a.53.53 0 0 1 .294-.906l5.165-.755a2.12 2.12 0 0 0 1.597-1.16z\" />", "table-2": "<path d=\"M3 9h18\" /> <path d=\"M9 3v18\" /> <rect x=\"3\" y=\"3\" width=\"18\" height=\"18\" rx=\"2\" />", "table-properties": "<path d=\"M15 3v18\" /> <rect width=\"18\" height=\"18\" x=\"3\" y=\"3\" rx=\"2\" /> <path d=\"M21 9H3\" /> <path d=\"M21 15H3\" />", "terminal": "<path d=\"M12 19h8\" /> <path d=\"m4 17 6-6-6-6\" />", "text": "<path d=\"M21 5H3\" /> <path d=\"M15 12H3\" /> <path d=\"M17 19H3\" />", "toggle-left": "<circle cx=\"9\" cy=\"12\" r=\"3\" /> <rect width=\"20\" height=\"14\" x=\"2\" y=\"5\" rx=\"7\" />", "trash-2": "<path d=\"M10 11v6\" /> <path d=\"M14 11v6\" /> <path d=\"M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6\" /> <path d=\"M3 6h18\" /> <path d=\"M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2\" />", "type": "<path d=\"M12 4v16\" /> <path d=\"M4 7V5a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v2\" /> <path d=\"M9 20h6\" />", "upload": "<path d=\"M12 3v12\" /> <path d=\"m17 8-5-5-5 5\" /> <path d=\"M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4\" />", "users": "<path d=\"M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2\" /> <path d=\"M16 3.128a4 4 0 0 1 0 7.744\" /> <path d=\"M22 21v-2a4 4 0 0 0-3-3.87\" /> <circle cx=\"9\" cy=\"7\" r=\"4\" />", "utensils": "<path d=\"M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2\" /> <path d=\"M7 2v20\" /> <path d=\"M21 15V2a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2zm0 0v7\" />", "wallet": "<path d=\"M19 7V4a1 1 0 0 0-1-1H5a2 2 0 0 0 0 4h15a1 1 0 0 1 1 1v4h-3a2 2 0 0 0 0 4h3a1 1 0 0 0 1-1v-2a1 1 0 0 0-1-1\" /> <path d=\"M3 5v14a2 2 0 0 0 2 2h15a1 1 0 0 0 1-1v-4\" />", "webhook": "<path d=\"M18 16.98h-5.99c-1.1 0-1.95.94-2.48 1.9A4 4 0 0 1 2 17c.01-.7.2-1.4.57-2\" /> <path d=\"m6 17 3.13-5.78c.53-.97.1-2.18-.5-3.1a4 4 0 1 1 6.89-4.06\" /> <path d=\"m12 6 3.13 5.73C15.66 12.7 16.9 13 18 13a4 4 0 0 1 0 8\" />", "wifi": "<path d=\"M12 20h.01\" /> <path d=\"M2 8.82a15 15 0 0 1 20 0\" /> <path d=\"M5 12.859a10 10 0 0 1 14 0\" /> <path d=\"M8.5 16.429a5 5 0 0 1 7 0\" />", "x": "<path d=\"M18 6 6 18\" /> <path d=\"m6 6 12 12\" />", "zap": "<path d=\"M15.914 4a1.5 1.5 0 0 0-2.474-1.561l-9 9A1.5 1.5 0 0 0 5.5 14h4.002a.5.5 0 0 1 .471.666L8.086 20a1.5 1.5 0 0 0 2.475 1.56l9-9A1.5 1.5 0 0 0 18.5 10h-3.997a.5.5 0 0 1-.472-.667z\" />"};
 const I=(n,s=18,c='')=>`<svg class="lu ${c}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true">${ICONS[n]||ICONS.package||''}</svg>`;
 const ICONES=[['package','Caixa'],['rocket','Foguete'],['wallet','Dinheiro'],['book-open','Livros'],['lightbulb','Ideia'],['dumbbell','Treino'],['shopping-cart','Compras'],['utensils','Comida'],['gamepad-2','Jogos'],['headphones','Música'],['calendar','Agenda'],['key-round','Chaves'],['leaf','Plantas'],['flask-conical','Testes'],['users','Pessoas'],['star','Favoritos'],['database','Dados'],['cloud','Nuvem'],['heart','Saúde'],['graduation-cap','Escola']];
 const LEGADO={'1f680':'rocket','1f4e6':'package','1f4b0':'wallet','1f4da':'book-open','1f4a1':'lightbulb','1f3cb':'dumbbell','1f6d2':'shopping-cart','1f355':'utensils','1f3ae':'gamepad-2','1f3a7':'headphones','1f4c5':'calendar','1f511':'key-round','1f33f':'leaf','1f9ea':'flask-conical','1f465':'users','2b50':'star'};
@@ -66,11 +66,22 @@ function sidebar(cl,aba,tabela){
     ${item('/c/'+cl.id,'Visão geral','layout-dashboard',aba==='visao')}
     <div class="sg"><span>Tabelas</span><button class="btn ghost sm ic" data-act="novaTabela" aria-label="Nova tabela">${I('plus',15)}</button></div>
     ${cl.tabelas.length?cl.tabelas.map(t=>`<a class="si${tabela===t.id?' on':''}" href="#/c/${esc(cl.id)}/t/${esc(t.id)}">${tile(t.icone,24)}<span>${esc(t.nome)}</span><span class="cnt">${t.registros}</span></a>`).join(''):'<p class="hint" style="padding:0 10px">Nenhuma tabela ainda.</p>'}
+    <div class="sg"><span>Editor</span></div>
+    ${item('/c/'+cl.id+'/sql','SQL Editor','terminal',aba==='sql')}
+    ${item('/c/'+cl.id+'/banco','Database','database',aba==='banco')}
+    <div class="sg"><span>Produtos</span></div>
+    ${item('/c/'+cl.id+'/auth','Autenticação','fingerprint',aba==='auth')}
+    ${item('/c/'+cl.id+'/storage','Storage','hard-drive',aba==='storage')}
+    ${item('/c/'+cl.id+'/realtime','Realtime','radio',aba==='realtime')}
+    ${item('/c/'+cl.id+'/webhooks','Webhooks','webhook',aba==='webhooks')}
     <div class="sg"><span>Cluster</span></div>
     ${item('/c/'+cl.id+'/chaves','Chaves de API','key-round',aba==='chaves')}
-    ${item('/c/'+cl.id+'/conectar','Conectar','terminal',aba==='conectar')}
-    ${item('/c/'+cl.id+'/atividade','Atividade','history',aba==='atividade')}
+    ${item('/c/'+cl.id+'/conectar','Conectar','plug',aba==='conectar')}
+    ${item('/c/'+cl.id+'/advisors','Advisors','shield-check',aba==='advisors')}
+    ${item('/c/'+cl.id+'/atividade','Logs','history',aba==='atividade')}
+    ${item('/c/'+cl.id+'/backups','Backups','archive',aba==='backups')}
     <div class="sg"><span>Configurações</span></div>
+    ${item('/c/'+cl.id+'/config','Geral','settings',aba==='config')}
     ${item('/c/'+cl.id+'/senha','Senha','lock',aba==='senha')}
     ${item('/c/'+cl.id+'/ips','IPs autorizados','shield-check',aba==='ips')}
     ${item('/c/'+cl.id+'/crud','Permissões','list-checks',aba==='crud')}
@@ -82,7 +93,7 @@ function shell(inner,ativo,ctx){
   const main=ctx.wide?`<main class="pg wide">${inner}</main>`:`<main class="pg"><div class="wrap">${inner}</div></main>`;
   return `<div class="app${ctx.cl?' has2':''}">${rail(ativo)}${sb}${main}</div>`;
 }
-const skel=`<div class="grid">${"<div class='card sk-card'></div>".repeat(3)}</div>`;
+const skel=`<div class="loader"><div class="loader-orb"><svg class="draw-logo" viewBox="0 0 120 84" width="118" height="83" aria-hidden="true"><defs><linearGradient id="lgAm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc46b"/><stop offset="1" stop-color="#f2802a"/></linearGradient></defs><path class="draw-fill" d="M32 70a16 16 0 0 1-2-31.8A24 24 0 0 1 76 26a19 19 0 0 1 12 44Z" fill="url(#lgAm)"/><path class="draw-line" pathLength="100" d="M32 70a16 16 0 0 1-2-31.8A24 24 0 0 1 76 26a19 19 0 0 1 12 44Z" fill="none" stroke="#ffb84d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="loader-txt">Carregando teu cluster<span class="dots"><i>.</i><i>.</i><i>.</i></span></p><div class="loader-bar"><i></i></div></div><div class="grid">${"<div class='card sk-card'></div>".repeat(3)}</div>`;
 
 /* ---------- login ---------- */
 function vLogin(){
@@ -161,7 +172,7 @@ function sucesso(id){
 }
 
 /* ---------- cluster ---------- */
-const ABAS=['visao','tabelas','chaves','conectar','atividade','senha','ips','crud'];
+const ABAS=['visao','tabelas','chaves','conectar','atividade','senha','ips','crud','sql','banco','auth','storage','realtime','webhooks','advisors','backups','config'];
 async function vCluster([id,aba],vivo){
   aba=ABAS.includes(aba)?aba:'visao';
   app.innerHTML=shell(skel,'clusters');
@@ -175,13 +186,24 @@ async function vCluster([id,aba],vivo){
   else if(aba==='senha')corpo=tabSenha();
   else if(aba==='ips')corpo=tabIps();
   else if(aba==='crud')corpo=tabCrud(cl);
+  else if(aba==='sql')corpo=tabSql(cl);
+  else if(aba==='banco')corpo=tabBanco(cl);
+  else if(aba==='auth')corpo=await tabAuth(cl);
+  else if(aba==='storage')corpo=await tabStorage(cl);
+  else if(aba==='realtime')corpo=await tabRealtime(cl);
+  else if(aba==='webhooks')corpo=await tabWebhooks(cl);
+  else if(aba==='advisors')corpo=await tabAdvisors(cl);
+  else if(aba==='backups')corpo=await tabBackups(cl);
+  else if(aba==='config')corpo=tabConfig(cl);
   else corpo=tabConectar(cl);
   if(!vivo())return;
-  const titulos={visao:'Visão geral',tabelas:'Tabelas',chaves:'Chaves de API',conectar:'Conectar',atividade:'Atividade',senha:'Senha',ips:'IPs autorizados',crud:'Permissões'};
-  app.innerHTML=shell(`<header class="head"><div class="row ttl">${tile(cl.icone,54)}<div><p class="eyebrow">${esc(cl.id)}</p><h1>${esc(cl.nome)}</h1></div><span class="badge sky">${I('table-2',13)}${cl.tabelas.length} ${cl.tabelas.length===1?'tabela':'tabelas'}</span></div>
-    <div class="row"><button class="btn" data-act="dupCluster">${I('copy',16)}Duplicar</button><button class="btn danger-o" data-act="delCluster">${I('trash-2',16)}Apagar</button><button class="btn primary add" data-act="novaTabela">${I('plus',17)}Nova tabela</button></div></header>
+  const titulos={visao:'Visão geral',tabelas:'Tabelas',chaves:'Chaves de API',conectar:'Conectar',atividade:'Logs',sql:'SQL Editor',banco:'Database',auth:'Autenticação',storage:'Storage',realtime:'Realtime',webhooks:'Webhooks',advisors:'Advisors',backups:'Backups',config:'Configurações',senha:'Senha',ips:'IPs autorizados',crud:'Permissões'};
+  app.innerHTML=shell(`<header class="head"><div class="row ttl">${tile(cl.icone,54)}<div><p class="eyebrow">${esc(cl.nome)} / ${esc(titulos[aba])}</p><h1>${esc(titulos[aba])}</h1></div><span class="badge sky">${I('table-2',13)}${cl.tabelas.length} ${cl.tabelas.length===1?'tabela':'tabelas'}</span></div>
+    <div class="row"><button class="btn" data-act="palette">${I('command',16)}Buscar <kbd>Ctrl K</kbd></button><button class="btn" data-act="connect">${I('plug',16)}Connect</button>${(aba==='visao'||aba==='tabelas')?`<button class="btn primary add" data-act="novaTabela">${I('plus',17)}Nova tabela</button>`:''}</div></header>
     <div class="stg">${corpo}</div>`,'clusters',{cl,aba});
   if(aba==='ips')paintIps();
+  if(aba==='sql')sqlInit(cl);
+  if(aba==='realtime')rtInit(cl);
   countUp();
 }
 async function tabVisao(cl){
@@ -248,6 +270,208 @@ function tabConectar(cl){
   <pre><button class="btn sm copy" data-act="copiarSnip">${I('copy',15)}Copiar</button><span id="snipTxt">${esc(S.snips.curl)}</span></pre>
   <div class="quick" style="margin-top:18px"><button class="btn" data-act="copiarOpenapi">${I('braces',16)}Copiar URL do OpenAPI</button><a class="btn" href="#/docs">${I('play',16)}Testar no playground</a></div>
   <p class="hint">Todas as rotas estão em <a class="btn-link" href="#/docs">API e rotas</a>.</p></section>`;
+}
+
+/* ---------- produtos estilo Supabase: SQL, Database, Auth, Storage, Realtime, Webhooks, Advisors, Backups, Config ---------- */
+function sqlInit(cl){
+  const ta=$('#sqlText');if(!ta)return;
+  const salvo=store.get('nimbo.sql.'+cl.id);
+  if(salvo&&!ta.value)ta.value=salvo;
+  const paint=()=>{const pre=$('#sqlHi');if(pre){pre.innerHTML=hiSql(ta.value)+'\n';pre.scrollTop=ta.scrollTop;pre.scrollLeft=ta.scrollLeft}const ln=$('#sqlLines');if(ln)ln.textContent=ta.value.split('\n').map((_,i)=>i+1).join('\n')};
+  ta.addEventListener('input',()=>{paint();store.set('nimbo.sql.'+cl.id,ta.value)});
+  ta.addEventListener('scroll',paint);
+  ta.addEventListener('keydown',e=>{
+    if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();ACT.sqlRun()}
+    if(e.key==='Tab'){e.preventDefault();const s=ta.selectionStart;ta.setRangeText('  ',s,ta.selectionEnd,'end');paint()}
+  });
+  paint();
+}
+function hiSql(s){
+  return esc(s)
+    .replace(/\b(SELECT|FROM|WHERE|AND|ORDER BY|LIMIT|OFFSET|INSERT INTO|VALUES|UPDATE|SET|DELETE|COUNT|LIKE|ILIKE|IS NOT NULL|IS NULL|DESC|ASC)\b/gi,'<span class="kw">$1</span>')
+    .replace(/'([^']*)'/g,'<span class="str">\'$1\'</span>')
+    .replace(/\b(\d+)\b/g,'<span class="num">$1</span>');
+}
+function tabSql(cl){
+  const t0=cl.tabelas[0]?cl.tabelas[0].id:'clientes';
+  const modelos=[
+    ['Listar tudo',`SELECT * FROM ${t0} LIMIT 25`],
+    ['Filtrar',`SELECT * FROM ${t0} WHERE id != 'x' ORDER BY criado DESC LIMIT 25`],
+    ['Contar',`SELECT count(*) FROM ${t0}`],
+    ['Inserir',`INSERT INTO ${t0} (nome) VALUES ('Novo registro')`],
+    ['Atualizar',`UPDATE ${t0} SET nome = 'Editado' WHERE id = 'cole-o-id'`],
+    ['Apagar',`DELETE FROM ${t0} WHERE id = 'cole-o-id'`]
+  ];
+  const hist=JSON.parse(store.get('nimbo.sqlhist.'+cl.id)||'[]');
+  return `<div class="sql-wrap">
+    <div class="card sql-card">
+      <div class="row between"><h2>${I('terminal',19)}SQL Editor</h2>
+      <div class="row"><select id="sqlModelo" aria-label="Modelos de SQL"><option value="">Modelos…</option>${modelos.map(([n,q])=>`<option value="${esc(q)}">${n}</option>`).join('')}</select>
+      <button class="btn primary" data-act="sqlRun">${I('play',16)}Executar <kbd>Ctrl ⏎</kbd></button></div></div>
+      <p class="mut">SELECT, INSERT, UPDATE e DELETE direto nas tuas tabelas. UPDATE e DELETE exigem WHERE, pra não apagar tudo sem querer.</p>
+      <div class="sql-box"><pre id="sqlLines" aria-hidden="true">1</pre><div class="sql-edit"><pre id="sqlHi" aria-hidden="true"></pre><textarea id="sqlText" spellcheck="false" aria-label="Consulta SQL" placeholder="SELECT * FROM ${esc(t0)} LIMIT 25"></textarea></div></div>
+      <div id="sqlOut"><p class="hint">O resultado aparece aqui em grade.</p></div>
+    </div>
+    <div class="card"><h2>${I('history',19)}Histórico</h2>
+      ${hist.length?hist.slice(0,12).map(h=>`<button class="hist-item mono" data-act="sqlHist" data-q="${esc(h)}">${esc(h)}</button>`).join(''):'<p class="mut">Nenhuma consulta ainda. Executa uma aí em cima.</p>'}
+      <h2 style="margin-top:22px">${I('table-2',19)}Tabelas</h2>
+      ${cl.tabelas.length?cl.tabelas.map(t=>`<button class="hist-item" data-act="sqlTabela" data-t="${esc(t.id)}">${tile(t.icone,22)}<span>${esc(t.nome)}</span><span class="cnt">${t.registros}</span></button>`).join(''):'<p class="mut">Nenhuma tabela ainda.</p>'}
+    </div>
+  </div>`;
+}
+function tabBanco(cl){
+  const perm=(t)=>{const p=(cl.permissoes||{})[t.id]||{};return ['c','r','u','d'].map(o=>`<span class="perm ${p[o]?'on':''}" title="${o.toUpperCase()}">${o.toUpperCase()}</span>`).join('')};
+  return `<div class="card"><h2>${I('database',19)}Schema do cluster</h2>
+    <p class="mut">Cada tabela é um arquivo JSON no repo de dados, com <span class="mono">id</span>, <span class="mono">criado</span> e <span class="mono">atualizado</span> automáticos. As letras no rodapé mostram o que a chave/senha do cluster pode fazer: C criar, R ler, U editar, D apagar.</p>
+    ${cl.tabelas.length?`<div class="schema-grid">${cl.tabelas.map(t=>`<div class="schema-card">
+      <div class="row between"><a class="row" href="#/c/${esc(cl.id)}/t/${esc(t.id)}">${tile(t.icone,30)}<b>${esc(t.nome)}</b></a><span class="cnt">${t.registros} registros</span></div>
+      <div class="schema-fields">
+        <div class="sf"><span class="mono">id</span><span class="badge">texto · chave</span></div>
+        ${(t.campos||[]).map(f=>`<div class="sf"><span class="mono">${esc(f.nome)}</span><span class="badge">${esc(f.tipo==='numero'?'número':f.tipo)}</span></div>`).join('')||'<p class="hint">Sem campos definidos: aceita qualquer JSON.</p>'}
+        <div class="sf"><span class="mono">criado</span><span class="badge">data</span></div>
+        <div class="sf"><span class="mono">atualizado</span><span class="badge">data</span></div>
+      </div>
+      <div class="row between"><span class="hint">Permissões da API</span><span class="perms">${perm(t)}</span></div>
+    </div>`).join('')}</div>`:vazio('database','Nenhuma tabela','Cria a primeira tabela pra ver o schema aqui.',`<button class="btn primary" data-act="novaTabela">${I('plus',16)}Nova tabela</button>`)}
+  </div>
+  <div class="card"><h2>${I('git-branch',19)}Branch e histórico</h2>
+    <p class="mut">Branch atual: <span class="mono">main</span> do repo de dados. Cada alteração vira um commit, então o histórico completo tá em <a href="#/c/${esc(cl.id)}/atividade">Logs</a> e os <a href="#/c/${esc(cl.id)}/backups">Backups</a> são exportações desse estado.</p>
+  </div>`;
+}
+async function tabAuth(cl){
+  let usuarios=[];
+  try{usuarios=(await api('GET',`/clusters/${cl.id}/auth/usuarios`)).usuarios}catch(e){}
+  const base=location.origin+'/api/clusters/'+cl.id;
+  return `<div class="card"><div class="row between"><h2>${I('fingerprint',19)}Usuários</h2><button class="btn primary" data-act="novoUsuario">${I('plus',16)}Novo usuário</button></div>
+    <p class="mut">Login dos teus apps neste cluster. Cadastro e login devolvem um token de 7 dias; com ele, o app lê e escreve respeitando as <a href="#/c/${esc(cl.id)}/crud">permissões</a> de cada tabela.</p>
+    ${usuarios.length?`<div class="gw2"><table class="dg crud"><thead><tr><th>Usuário</th><th>Nome</th><th>Criado</th><th>Último login</th><th></th></tr></thead><tbody>
+      ${usuarios.map(u=>`<tr><td>${tile('users',26)}<b>${esc(u.email)}</b></td><td>${esc(u.nome||'—')}</td><td>${fmtD(u.criado)}</td><td>${u.ultimoLogin?fmt(u.ultimoLogin):'nunca'}</td>
+      <td class="ck2"><button class="btn sm ic danger-o" data-act="delUsuario" data-id="${esc(u.id)}" data-email="${esc(u.email)}" aria-label="Remover ${esc(u.email)}">${I('trash-2',14)}</button></td></tr>`).join('')}
+    </tbody></table></div>`:vazio('users','Nenhum usuário ainda','Cria o primeiro usuário ou deixa teu app cadastrar pela API.',`<button class="btn primary" data-act="novoUsuario">${I('plus',16)}Novo usuário</button>`)}
+  </div>
+  <div class="card"><h2>${I('terminal',19)}Usar no app</h2>
+    <pre class="code">POST ${base}/auth/cadastro   { "email": "...", "senha": "..." }
+POST ${base}/auth/login      { "email": "...", "senha": "..." }
+GET  ${base}/auth/eu         Authorization: Bearer TOKEN</pre>
+    <p class="hint">Senha guardada só como hash. Token assinado com a chave mestra do servidor, expira em 7 dias.</p>
+  </div>`;
+}
+async function tabStorage(cl){
+  let buckets=[];
+  try{buckets=(await api('GET',`/clusters/${cl.id}/storage`)).buckets}catch(e){}
+  const aberto=S.bucket;
+  let arquivos=null;
+  if(aberto){try{arquivos=(await api('GET',`/clusters/${cl.id}/storage/${aberto}`)).arquivos}catch(e){arquivos=[]}}
+  const tam=(n)=>n>1048576?(n/1048576).toFixed(1)+' MB':n>1024?Math.round(n/1024)+' KB':n+' B';
+  return `<div class="card"><div class="row between"><h2>${I('hard-drive',19)}Buckets</h2><button class="btn primary" data-act="novoBucket">${I('plus',16)}Novo bucket</button></div>
+    <p class="mut">Arquivos de até ~1 MB guardados no repo de dados, junto das tabelas. Bom pra foto, logo, PDF e anexo pequeno.</p>
+    ${buckets.length?`<div class="grid">${buckets.map(b=>`<div class="card cl spot bucket-card ${aberto===b.nome?'on':''}">
+      <div class="row between">${tile('folder-open',44)}<button class="btn sm ic danger-o" data-act="delBucket" data-b="${esc(b.nome)}" aria-label="Apagar bucket ${esc(b.nome)}">${I('trash-2',14)}</button></div>
+      <h3>${esc(b.nome)}</h3><p class="mut">${b.arquivos} ${b.arquivos===1?'arquivo':'arquivos'}</p>
+      <button class="btn" data-act="abrirBucket" data-b="${esc(b.nome)}">${aberto===b.nome?'Aberto':'Abrir'}</button>
+    </div>`).join('')}</div>`:vazio('hard-drive','Nenhum bucket','Cria um bucket pra guardar arquivos deste cluster.',`<button class="btn primary" data-act="novoBucket">${I('plus',16)}Novo bucket</button>`)}
+  </div>
+  ${aberto?`<div class="card"><div class="row between"><h2>${I('folder-open',19)}${esc(aberto)}</h2>
+    <label class="btn primary" for="upArq">${I('upload',16)}Enviar arquivo</label><input id="upArq" type="file" hidden></div>
+    ${arquivos&&arquivos.length?`<div class="gw2"><table class="dg crud"><thead><tr><th>Arquivo</th><th>Tipo</th><th>Tamanho</th><th>Enviado</th><th></th></tr></thead><tbody>
+      ${arquivos.map(a=>`<tr><td><b>${esc(a.nome)}</b></td><td class="mut">${esc(a.tipo)}</td><td>${tam(a.tamanho)}</td><td>${fmtD(a.criado)}</td>
+      <td class="ck2"><button class="btn sm ic" data-act="baixarArq" data-n="${esc(a.nome)}" aria-label="Baixar ${esc(a.nome)}">${I('download',14)}</button>
+      <button class="btn sm ic danger-o" data-act="delArq" data-n="${esc(a.nome)}" aria-label="Apagar ${esc(a.nome)}">${I('trash-2',14)}</button></td></tr>`).join('')}
+    </tbody></table></div>`:'<p class="mut">Bucket vazio. Envia o primeiro arquivo.</p>'}
+  </div>`:''}`;
+}
+let RT={timer:null,pausado:false,vistos:new Set()};
+function rtStop(){if(RT.timer){clearInterval(RT.timer);RT.timer=null}}
+async function tabRealtime(cl){
+  let commits=[];
+  try{commits=(await api('GET',`/clusters/${cl.id}/atividade`)).commits}catch(e){}
+  RT.vistos=new Set(commits.map(c=>c.sha));
+  return `<div class="card"><div class="row between"><h2><span class="live-dot"></span>Realtime</h2>
+    <div class="row"><span class="badge" id="rtStatus">ao vivo · confere a cada 5s</span>
+    <button class="btn" data-act="rtPausa">${I('pause',15)}Pausar</button></div></div>
+    <p class="mut">Tudo que muda neste cluster aparece aqui na hora: registro criado, editado, apagado, tabela nova, chave nova. Por baixo é o histórico de commits, conferido a cada 5 segundos.</p>
+    <div class="tl" id="rtFeed">${commits.length?commits.map(c=>tlItem(c)).join(''):'<p class="mut">Nada ainda. Cria um registro numa tabela e olha aqui.</p>'}</div>
+  </div>`;
+}
+function tlItem(c,novo){
+  return `<div class="tl-i${novo?' novo':''}"><span class="tile sm">${I('git-commit-horizontal',16)}</span>
+    <div><b>${esc(traduzCommit(c.mensagem))}</b><p class="mut mono">${esc(c.sha)} · ${fmt(c.data)}</p></div>
+    ${novo?'<span class="badge novo-badge">novo</span>':''}</div>`;
+}
+function rtInit(cl){
+  rtStop();RT.pausado=false;
+  RT.timer=setInterval(async()=>{
+    if(RT.pausado||document.hidden)return;
+    try{
+      const commits=(await api('GET',`/clusters/${cl.id}/atividade`)).commits;
+      const feed=$('#rtFeed');if(!feed){rtStop();return}
+      const novos=commits.filter(c=>!RT.vistos.has(c.sha));
+      if(novos.length){
+        novos.forEach(c=>RT.vistos.add(c.sha));
+        feed.insertAdjacentHTML('afterbegin',novos.map(c=>tlItem(c,true)).join(''));
+        toast(novos.length===1?'Mudança nova no cluster':novos.length+' mudanças novas no cluster');
+      }
+    }catch(e){}
+  },5000);
+}
+async function tabWebhooks(cl){
+  let hooks=[];
+  try{hooks=(await api('GET',`/clusters/${cl.id}/webhooks`)).webhooks}catch(e){}
+  return `<div class="card"><div class="row between"><h2>${I('webhook',19)}Webhooks</h2><button class="btn primary" data-act="novoWebhook">${I('plus',16)}Novo webhook</button></div>
+    <p class="mut">Quando um registro muda, o Nimbo faz um POST na tua URL com o evento e os dados. Serve pra avisar um bot do Discord, um n8n, o que tu quiser.</p>
+    ${hooks.length?hooks.map(w=>`<div class="item"><span class="tile sm">${I('webhook',16)}</span>
+      <div class="grow"><b>${esc(w.nome)}</b><p class="mut mono" style="word-break:break-all">${esc(w.url)}</p>
+      <p class="hint">${(w.eventos||[]).map(e=>`<span class="badge">${esc(e)}</span>`).join(' ')}</p></div>
+      <button class="btn sm ic danger-o" data-act="delWebhook" data-id="${esc(w.id)}" data-nome="${esc(w.nome)}" aria-label="Remover webhook ${esc(w.nome)}">${I('trash-2',14)}</button></div>`).join('')
+    :vazio('webhook','Nenhum webhook','Cria um pra receber aviso quando os dados mudarem.',`<button class="btn primary" data-act="novoWebhook">${I('plus',16)}Novo webhook</button>`)}
+  </div>`;
+}
+async function tabAdvisors(cl){
+  let adv=[];
+  try{adv=(await api('GET',`/clusters/${cl.id}/advisors`)).advisors}catch(e){}
+  const ic={aviso:['circle-alert','adv-aviso'],info:['shield-check','adv-info']};
+  return `<div class="card"><h2>${I('shield-check',19)}Advisors</h2>
+    <p class="mut">Checagens automáticas de segurança e organização deste cluster, igual ao Supabase, mas falando a tua língua.</p>
+    ${adv.length?adv.map(a=>`<div class="item adv ${ic[a.nivel][1]}"><span class="tile sm">${I(ic[a.nivel][0],16)}</span>
+      <div class="grow"><b>${esc(a.titulo)}</b><p class="mut">${esc(a.detalhe)}</p></div>
+      <a class="btn sm" href="#/c/${esc(cl.id)}/${esc(a.aba)}">Resolver</a></div>`).join('')
+    :`<div class="vazio">${I('shield-check',34)}<h3>Tudo certo por aqui</h3><p class="mut">Nenhum aviso de segurança ou organização neste cluster.</p></div>`}
+  </div>`;
+}
+async function tabBackups(cl){
+  let commits=[];
+  try{commits=(await api('GET',`/clusters/${cl.id}/atividade`)).commits}catch(e){}
+  return `<div class="card"><div class="row between"><h2>${I('archive',19)}Backups</h2>
+    <button class="btn primary" data-act="expCluster">${I('download',16)}Baixar backup agora</button></div>
+    <p class="mut">O backup é o JSON completo do cluster, tabelas e registros. E como cada alteração vira commit no GitHub, o histórico abaixo é a tua linha do tempo: dá pra ver exatamente o que mudou e quando.</p>
+    <div class="quick">${cl.tabelas.map(t=>`<button class="btn" data-act="expTabela" data-t="${esc(t.id)}">${I('download',15)}${esc(t.nome)} (JSON)</button>`).join('')}</div>
+  </div>
+  <div class="card"><h2>${I('history',19)}Linha do tempo</h2>
+    <div class="tl">${commits.length?commits.map(c=>tlItem(c)).join(''):'<p class="mut">Nenhuma alteração registrada ainda.</p>'}</div>
+  </div>`;
+}
+function tabConfig(cl){
+  IT={icone:cl.icone};
+  return `<div class="card"><h2>${I('settings',19)}Geral</h2>
+    <form id="fConfig" autocomplete="off">
+      <label>Nome do cluster<input name="nome" value="${esc(cl.nome)}" required maxlength="48"></label>
+      <p class="hint">O endereço continua <span class="mono">${esc(cl.id)}</span>, mudar o nome não quebra a API.</p>
+      <div class="pick">${picker(cl.icone)}</div>
+      <div class="row end"><button class="btn primary">${I('save',16)}Salvar</button></div>
+    </form>
+  </div>
+  <div class="card"><h2>${I('plug',19)}API</h2>
+    <p class="mut">URL base deste cluster:</p>
+    <pre class="code">${location.origin}/api/clusters/${esc(cl.id)}</pre>
+    <div class="quick"><a class="btn" href="#/c/${esc(cl.id)}/chaves">${I('key-round',15)}Chaves de API</a>
+    <a class="btn" href="#/c/${esc(cl.id)}/conectar">${I('terminal',15)}Exemplos de conexão</a>
+    <button class="btn" data-act="connect">${I('plug',15)}Connect</button></div>
+  </div>
+  <div class="card danger-zone"><h2>${I('circle-alert',19)}Zona de perigo</h2>
+    <p class="mut">Duplicar cria uma cópia completa com outro nome. Apagar remove o cluster, as tabelas e os registros do repo de dados.</p>
+    <div class="quick"><button class="btn" data-act="dupCluster">${I('copy',15)}Duplicar cluster</button>
+    <button class="btn danger-o" data-act="delCluster">${I('trash-2',15)}Apagar cluster</button></div>
+  </div>`;
 }
 
 /* ---------- editor de tabela (grade) ---------- */
@@ -380,11 +604,12 @@ const ROTAS=[
  ['Senha, IPs, permissões e chaves',[['PATCH','/clusters/:c/senha','Troca a senha','mestra'],['PUT','/clusters/:c/ips','Define os IPs autorizados','mestra'],['PUT','/clusters/:c/permissoes','Define CRUD por tabela','mestra'],['GET','/clusters/:c/chaves','Lista as chaves de API','mestra'],['POST','/clusters/:c/chaves','Cria chave (leitura ou escrita)','mestra'],['DELETE','/clusters/:c/chaves/:id','Revoga uma chave','mestra']]],
  ['Tabelas',[['GET','/clusters/:c/tabelas','Lista tabelas','mestra ou senha+IP'],['POST','/clusters/:c/tabelas','Cria tabela (nome, icone, campos)','mestra'],['GET','/clusters/:c/tabelas/:t','Esquema da tabela','R'],['PATCH','/clusters/:c/tabelas/:t','Muda nome, ícone ou campos','mestra'],['DELETE','/clusters/:c/tabelas/:t','Apaga a tabela','mestra'],['POST','/clusters/:c/tabelas/:t/duplicar','Duplica a tabela','mestra'],['GET','/clusters/:c/tabelas/:t/esquema','Campos com id e datas','R'],['GET','/clusters/:c/tabelas/:t/estatisticas','Preenchidos, distintos, min/média/max','R'],['POST','/clusters/:c/tabelas/:t/campos','Adiciona um campo','mestra'],['PATCH','/clusters/:c/tabelas/:t/campos/:nome','Renomeia ou muda o tipo','mestra'],['DELETE','/clusters/:c/tabelas/:t/campos/:nome','Remove um campo','mestra']]],
  ['Registros',[['GET','/clusters/:c/tabelas/:t/registros','Lista (?limit ?offset ?ordem ?q ?campo=eq.valor)','R'],['POST','/clusters/:c/tabelas/:t/registros','Cria um ou vários (?upsert=campo)','C'],['POST','/clusters/:c/tabelas/:t/registros/lote','Cria até 500 num commit só','C'],['PATCH','/clusters/:c/tabelas/:t/registros','Atualiza em lote com filtro','U'],['DELETE','/clusters/:c/tabelas/:t/registros','Apaga em lote com filtro','D'],['GET','/clusters/:c/tabelas/:t/registros/:rid','Lê um registro','R'],['PATCH','/clusters/:c/tabelas/:t/registros/:rid','Edita campos','U'],['DELETE','/clusters/:c/tabelas/:t/registros/:rid','Apaga','D'],['GET','/clusters/:c/tabelas/:t/registros/contagem','Conta com filtros','R'],['GET','/clusters/:c/tabelas/:t/registros/agregar','count, sum, avg, min, max','R']]],
+ ['SQL, Auth, Storage e mais',[['POST','/clusters/:c/sql','SELECT, INSERT, UPDATE, DELETE nas tabelas','CRUD'],['POST','/clusters/:c/auth/cadastro','Cadastra usuário do app e devolve token','público'],['POST','/clusters/:c/auth/login','Login do usuário, token de 7 dias','público'],['GET','/clusters/:c/auth/eu','Usuário do token','Bearer'],['GET','/clusters/:c/auth/usuarios','Lista usuários do Auth','mestra'],['DELETE','/clusters/:c/auth/usuarios/:id','Remove usuário','mestra'],['GET','/clusters/:c/storage','Lista buckets','mestra'],['POST','/clusters/:c/storage','Cria bucket','mestra'],['GET','/clusters/:c/storage/:bucket','Lista arquivos','mestra'],['POST','/clusters/:c/storage/:bucket','Envia arquivo em base64 (até ~1 MB)','mestra'],['GET','/clusters/:c/storage/:bucket/:arquivo','Baixa o arquivo','mestra'],['DELETE','/clusters/:c/storage/:bucket/:arquivo','Apaga o arquivo','mestra'],['GET','/clusters/:c/webhooks','Lista webhooks','mestra'],['POST','/clusters/:c/webhooks','Cria webhook de registro','mestra'],['DELETE','/clusters/:c/webhooks/:id','Remove webhook','mestra'],['GET','/clusters/:c/advisors','Checagens de segurança','mestra']]],
  ['Extras',[['GET','/clusters/:c/tabelas/:t/busca?q=','Filtra registros por texto','R'],['GET','/clusters/:c/tabelas/:t/exportar?formato=json|csv','Baixa tudo','R'],['GET','/clusters/:c/tabelas/:t/historico','Commits como versões','R'],['GET','/saude','Saúde pública da API','—'],['GET','/status','Saúde e limite do GitHub','mestra']]]
 ];
 function vDocs(){
   const bs=String.fromCharCode(92);
-  const ex=['<b>x-api-key</b>: chave mestra (painel e administração)','<b>apikey</b>: chave do cluster (leitura ou escrita)','<b>x-cluster-password</b>: senha do cluster, de um IP autorizado','','curl '+esc(location.origin)+'/api/clusters/meu-negocio/tabelas/clientes/registros '+bs,"  -H 'apikey: nmb_SUA-CHAVE'"].join('\n');
+  const ex=['<b>x-api-key</b>: chave mestra (painel e administração)','<b>apikey</b>: chave do cluster (leitura ou escrita)','<b>x-cluster-password</b>: senha do cluster, de um IP autorizado','<b>Authorization: Bearer</b>: token de usuário do Auth do cluster','','curl '+esc(location.origin)+'/api/clusters/meu-negocio/tabelas/clientes/registros '+bs,"  -H 'apikey: nmb_SUA-CHAVE'"].join('\n');
   S.pg={metodo:'GET'};
   app.innerHTML=shell(`${head('API e rotas','Documentação',null,'book-open')}
   <div class="stg">
@@ -404,11 +629,11 @@ function vDocs(){
 }
 
 /* ---------- roteador ---------- */
-const ROTAS_UI=[[/^\/?$/,vClusters],[/^\/login$/,vLogin],[/^\/novo$/,vNovo],[/^\/c\/([a-z0-9-]+)(?:\/(visao|tabelas|chaves|conectar|atividade|senha|ips|crud))?$/,vCluster],[/^\/c\/([a-z0-9-]+)\/t\/([a-z0-9-]+)$/,vTabela],[/^\/status$/,vStatus],[/^\/docs$/,vDocs]];
+const ROTAS_UI=[[/^\/?$/,vClusters],[/^\/login$/,vLogin],[/^\/novo$/,vNovo],[/^\/c\/([a-z0-9-]+)(?:\/(visao|tabelas|chaves|conectar|atividade|senha|ips|crud|sql|banco|auth|storage|realtime|webhooks|advisors|backups|config))?$/,vCluster],[/^\/c\/([a-z0-9-]+)\/t\/([a-z0-9-]+)$/,vTabela],[/^\/status$/,vStatus],[/^\/docs$/,vDocs]];
 let seq=0;
 async function render(){
   const my=++seq;const h=location.hash.replace(/^#/,'')||'/';
-  closeModal();closeDrawer();
+  closeModal();closeDrawer();rtStop();
   if(!store.get(KEY)&&h!=='/login'){location.hash='#/login';return}
   if(store.get(KEY)&&h==='/login'){location.hash='#/';return}
   for(const [re,fn] of ROTAS_UI){
@@ -478,6 +703,76 @@ const actions={
     const t=el.dataset.t||T.t;
     modal(`<h3>Duplicar tabela</h3><form id="fDupTabela" data-t="${esc(t)}"><label>Nome da nova tabela<input name="nome" required maxlength="48" placeholder="${esc(t)}-copia"></label><label class="check-linha"><input type="checkbox" class="cb" name="semDados"> Só a estrutura, sem registros</label><div class="row end"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn primary">${I('copy',16)}Duplicar</button></div></form>`);
   },
+  async sqlRun(){
+    const ta=$('#sqlText'),out=$('#sqlOut');if(!ta||!out)return;
+    const sql=ta.value.trim();if(!sql){toast('Escreve uma consulta primeiro','erro');return}
+    out.innerHTML='<p class="hint">Executando…</p>';
+    const t0=performance.now();
+    try{
+      const r=await api('POST',`/clusters/${S.cl.id}/sql`,{sql});
+      const ms=Math.round(performance.now()-t0);
+      const hist=JSON.parse(store.get('nimbo.sqlhist.'+S.cl.id)||'[]');
+      store.set('nimbo.sqlhist.'+S.cl.id,JSON.stringify([sql,...hist.filter(h=>h!==sql)].slice(0,20)));
+      if(r.comando==='SELECT'){
+        out.innerHTML=`<p class="hint">${r.total} ${r.total===1?'linha':'linhas'} · ${ms} ms</p>
+        <div class="gw2 sql-res"><table class="dg"><thead><tr>${r.colunas.map(c=>`<th>${esc(c)}</th>`).join('')}</tr></thead>
+        <tbody>${r.linhas.length?r.linhas.map(l=>`<tr>${r.colunas.map(c=>`<td>${cel(l[c])}</td>`).join('')}</tr>`).join(''):`<tr><td colspan="${r.colunas.length}" class="mut">Nenhuma linha.</td></tr>`}</tbody></table></div>`;
+      }else{
+        out.innerHTML=`<div class="sql-ok">${I('circle-check',20)}<b>${r.comando} ok</b><span>${r.afetados} ${r.afetados===1?'registro afetado':'registros afetados'} · ${ms} ms</span></div>`;
+      }
+    }catch(e){out.innerHTML=`<div class="sql-erro">${I('circle-alert',20)}<span>${esc(e.message)}</span></div>`}
+  },
+  sqlHist(el){const ta=$('#sqlText');if(ta){ta.value=el.dataset.q;ta.dispatchEvent(new Event('input'));ta.focus()}},
+  sqlTabela(el){const ta=$('#sqlText');if(ta){ta.value=`SELECT * FROM ${el.dataset.t} LIMIT 25`;ta.dispatchEvent(new Event('input'));actions.sqlRun()}},
+  novoUsuario(){
+    modal(`<h3>Novo usuário</h3><form id="fUsuario" autocomplete="off">
+      <label>Nome<input name="nome" maxlength="80" placeholder="Marina"></label>
+      <label>E-mail<input name="email" type="email" required placeholder="marina@loja.com"></label>
+      <label>Senha<input name="senha" type="password" required minlength="6" autocomplete="new-password"></label>
+      <p class="hint">Guardada só como hash. O usuário entra pelo teu app com e-mail e senha.</p>
+      <div class="row end"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn primary">${I('plus',16)}Criar usuário</button></div></form>`);
+  },
+  async delUsuario(el){
+    if(!await confirmar('Remover usuário',`O usuário ${el.dataset.email} perde o acesso na hora.`,'Remover',true))return;
+    try{await api('DELETE',`/clusters/${S.cl.id}/auth/usuarios/${el.dataset.id}`);toast('Usuário removido');render()}catch(e){toast(e.message,'erro')}
+  },
+  novoBucket(){
+    modal(`<h3>Novo bucket</h3><form id="fBucket" autocomplete="off">
+      <label>Nome<input name="nome" required maxlength="48" class="mono" placeholder="fotos"></label>
+      <p class="hint">Vira a pasta do bucket no repo de dados. Arquivos de até ~1 MB.</p>
+      <div class="row end"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn primary">${I('plus',16)}Criar bucket</button></div></form>`);
+  },
+  abrirBucket(el){S.bucket=S.bucket===el.dataset.b?null:el.dataset.b;render()},
+  async delBucket(el){
+    if(!await confirmar('Apagar bucket',`Remove o bucket ${el.dataset.b} e todos os arquivos dele.`,'Apagar bucket',true))return;
+    try{await api('DELETE',`/clusters/${S.cl.id}/storage/${el.dataset.b}`);if(S.bucket===el.dataset.b)S.bucket=null;toast('Bucket apagado');render()}catch(e){toast(e.message,'erro')}
+  },
+  async baixarArq(el){try{await baixar(`/clusters/${S.cl.id}/storage/${S.bucket}/${encodeURIComponent(el.dataset.n)}`,el.dataset.n)}catch(e){toast(e.message,'erro')}},
+  async delArq(el){
+    if(!await confirmar('Apagar arquivo',`Remove ${el.dataset.n} do bucket ${S.bucket}.`,'Apagar',true))return;
+    try{await api('DELETE',`/clusters/${S.cl.id}/storage/${S.bucket}/${encodeURIComponent(el.dataset.n)}`);toast('Arquivo apagado');render()}catch(e){toast(e.message,'erro')}
+  },
+  rtPausa(el){
+    RT.pausado=!RT.pausado;
+    el.innerHTML=RT.pausado?I('play',15)+'Retomar':I('pause',15)+'Pausar';
+    const s=$('#rtStatus');if(s)s.textContent=RT.pausado?'pausado':'ao vivo · confere a cada 5s';
+    document.querySelector('.live-dot')?.classList.toggle('off',RT.pausado);
+  },
+  novoWebhook(){
+    modal(`<h3>Novo webhook</h3><form id="fWebhook" autocomplete="off">
+      <label>Nome<input name="nome" maxlength="60" placeholder="avisar-discord"></label>
+      <label>URL<input name="url" required class="mono" placeholder="https://..."></label>
+      <div class="pick ev-pick">${['registro.criado','registro.atualizado','registro.apagado'].map(ev=>`<label class="check-linha"><input type="checkbox" class="cb" name="ev" value="${ev}" checked> ${ev}</label>`).join('')}</div>
+      <p class="hint">O Nimbo faz POST nessa URL com o evento e os dados, na hora que muda.</p>
+      <div class="row end"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn primary">${I('plus',16)}Criar webhook</button></div></form>`);
+  },
+  async delWebhook(el){
+    if(!await confirmar('Remover webhook',`O webhook "${el.dataset.nome}" para de receber avisos.`,'Remover',true))return;
+    try{await api('DELETE',`/clusters/${S.cl.id}/webhooks/${el.dataset.id}`);toast('Webhook removido');render()}catch(e){toast(e.message,'erro')}
+  },
+  async expTabela(el){try{await baixar(`/clusters/${S.cl.id}/tabelas/${el.dataset.t}/exportar?formato=json`,el.dataset.t+'.json');toast('Tabela baixada')}catch(e){toast(e.message,'erro')}},
+  palette(){abrirPalette()},
+  connect(){abrirConnect()},
   async expCluster(el){try{await busy(el,()=>baixar(`/clusters/${S.cl.id}/exportar`,S.cl.id+'.json'));toast('Cluster exportado')}catch(e){toast(e.message,'erro')}},
   delCluster(){modal(`<h3>Apagar cluster</h3><p class="mut">Isso remove todas as tabelas e registros de <b>${esc(S.cl.id)}</b> do GitHub (o histórico de commits continua). Digite o nome para confirmar.</p><form id="fDelCluster"><label><input name="n" class="mono" placeholder="${esc(S.cl.id)}" autocomplete="off"></label><div class="row end"><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn danger">${I('trash-2',17)}Apagar cluster</button></div></form>`)},
   abrirReg(el){drawerReg(el.dataset.id)},
@@ -613,6 +908,18 @@ document.addEventListener('change',async e=>{
     }catch(err){toast(err.message,'erro')}
     t.value='';return;
   }
+  if(t.id==='sqlModelo'&&t.value){const ta=$('#sqlText');if(ta){ta.value=t.value;ta.dispatchEvent(new Event('input'));ta.focus()}t.value='';return}
+  if(t.id==='upArq'&&t.files[0]){
+    const arq=t.files[0];
+    try{
+      if(arq.size>1048576)throw new Error('Arquivo maior que 1 MB.');
+      const buf=new Uint8Array(await arq.arrayBuffer());
+      let bin='';for(let i=0;i<buf.length;i+=8192)bin+=String.fromCharCode(...buf.subarray(i,i+8192));
+      await api('POST',`/clusters/${S.cl.id}/storage/${S.bucket}`,{nome:arq.name,tipo:arq.type||'application/octet-stream',base64:btoa(bin)});
+      toast('Arquivo enviado');render();
+    }catch(err){toast(err.message,'erro')}
+    t.value='';return;
+  }
   if(t.id==='impRegs'&&t.files[0]){
     try{
       const txt=await t.files[0].text();let regs;
@@ -693,6 +1000,19 @@ document.addEventListener('submit',async e=>{
         }
       }
       closeModal();toast('Campos salvos');await carregaRegs();
+    }else if(f.id==='fUsuario'){
+      const r=await api('POST',`/clusters/${S.cl.id}/auth/usuarios`,{nome:f.elements.nome.value.trim(),email:f.elements.email.value.trim(),senha:f.elements.senha.value});
+      closeModal();toast('Usuário criado');render();
+    }else if(f.id==='fBucket'){
+      const r=await api('POST',`/clusters/${S.cl.id}/storage`,{nome:f.elements.nome.value.trim()});
+      S.bucket=r.nome;closeModal();toast('Bucket criado');render();
+    }else if(f.id==='fWebhook'){
+      const eventos=[...f.querySelectorAll('input[name=ev]:checked')].map(x=>x.value);
+      await api('POST',`/clusters/${S.cl.id}/webhooks`,{nome:f.elements.nome.value.trim(),url:f.elements.url.value.trim(),eventos});
+      closeModal();toast('Webhook criado');render();
+    }else if(f.id==='fConfig'){
+      await api('PATCH','/clusters/'+S.cl.id,{nome:f.elements.nome.value.trim(),icone:IT.icone});
+      toast('Cluster atualizado');render();
     }else if(f.id==='fReg'){
       const id=f.dataset.id;let data={};
       const campos=T.meta.campos||[];
@@ -706,4 +1026,64 @@ document.addEventListener('submit',async e=>{
     }
   }catch(err){toast(err.message,'erro');if(err.status===401&&f.id!=='fLogin'){store.del(KEY);location.hash='#/login'}}
   if(btn)btn.classList.remove('loading');
+});
+
+/* ---------- command palette + Connect (estilo Supabase) ---------- */
+function abrirPalette(){
+  const cl=S.cl;
+  const itens=[
+    ['Clusters','layers','#/'],['API e rotas','book-open','#/docs'],['Status','activity','#/status'],['Novo cluster','plus','#/novo']
+  ];
+  if(cl){
+    const base='#/c/'+cl.id;
+    itens.push(
+      ['Visão geral de '+cl.nome,'layout-dashboard',base],
+      ['SQL Editor','terminal',base+'/sql'],['Database','database',base+'/banco'],
+      ['Autenticação','fingerprint',base+'/auth'],['Storage','hard-drive',base+'/storage'],
+      ['Realtime','radio',base+'/realtime'],['Webhooks','webhook',base+'/webhooks'],
+      ['Chaves de API','key-round',base+'/chaves'],['Advisors','shield-check',base+'/advisors'],
+      ['Logs','history',base+'/atividade'],['Backups','archive',base+'/backups'],
+      ['Configurações','settings',base+'/config']
+    );
+    (cl.tabelas||[]).forEach(t=>itens.push(['Tabela '+t.nome,t.icone||'table-2',base+'/t/'+t.id]));
+  }
+  const o=modal(`<div class="pal"><div class="pal-busca">${I('search',18)}<input id="palIn" placeholder="Buscar tela, tabela, ação…" autocomplete="off"></div>
+    <div class="pal-lista">${itens.map(([n,ic,h],i)=>`<a class="pal-item${i===0?' on':''}" href="${h}" data-nome="${esc(n.toLowerCase())}">${I(ic,17)}<span>${esc(n)}</span>${I('arrow-right',15)}</a>`).join('')}</div>
+    <p class="hint pal-pe">↑↓ navega · Enter abre · Esc fecha</p></div>`,true);
+  const inp=o.querySelector('#palIn');
+  const lista=()=>[...o.querySelectorAll('.pal-item:not([hidden])')];
+  inp.addEventListener('input',()=>{
+    const q=inp.value.trim().toLowerCase();let primeiro=true;
+    o.querySelectorAll('.pal-item').forEach(a=>{const ok=!q||a.dataset.nome.includes(q);a.hidden=!ok;a.classList.toggle('on',ok&&primeiro);if(ok)primeiro=false});
+  });
+  inp.addEventListener('keydown',e=>{
+    const ls=lista();const atual=ls.findIndex(a=>a.classList.contains('on'));
+    if(e.key==='ArrowDown'||e.key==='ArrowUp'){
+      e.preventDefault();
+      const prox=ls[Math.min(ls.length-1,Math.max(0,atual+(e.key==='ArrowDown'?1:-1)))];
+      if(prox){ls.forEach(a=>a.classList.toggle('on',a===prox));prox.scrollIntoView({block:'nearest'})}
+    }
+    if(e.key==='Enter'){const a=ls[atual]||ls[0];if(a){closeModal();location.hash=a.getAttribute('href')}}
+  });
+  o.querySelectorAll('.pal-item').forEach(a=>a.addEventListener('click',closeModal));
+}
+function abrirConnect(){
+  const cl=S.cl;if(!cl)return;
+  const base=location.origin+'/api/clusters/'+cl.id;
+  const t=cl.tabelas[0]?cl.tabelas[0].id:'clientes';
+  const snips={
+    curl:`curl ${base}/tabelas/${t}/registros \\\n  -H "apikey: SUA-CHAVE"`,
+    fetch:`const r = await fetch("${base}/tabelas/${t}/registros", {\n  headers: { apikey: "SUA-CHAVE" }\n});\nconst dados = await r.json();`,
+    sql:`curl -X POST ${base}/sql \\\n  -H "apikey: SUA-CHAVE" -H "content-type: application/json" \\\n  -d '{"sql":"SELECT * FROM ${t} LIMIT 25"}'`,
+    auth:`const r = await fetch("${base}/auth/login", {\n  method: "POST",\n  headers: { "content-type": "application/json" },\n  body: JSON.stringify({ email, senha })\n});\nconst { token } = await r.json();`
+  };
+  S.snips=snips;S.snip='curl';
+  modal(`<h3>${I('plug',19)}Connect</h3>
+    <p class="mut">Conecta teu app no cluster <b>${esc(cl.nome)}</b>. Troca <span class="mono">SUA-CHAVE</span> por uma <a href="#/c/${esc(cl.id)}/chaves">chave de API</a> deste cluster.</p>
+    <div class="seg">${Object.keys(snips).map(k=>`<button data-act="snip" data-k="${k}" class="${k==='curl'?'on':''}">${k}</button>`).join('')}</div>
+    <pre class="code"><button class="btn sm copy" data-act="copiarSnip">${I('copy',15)}Copiar</button><span id="snipTxt">${esc(snips.curl)}</span></pre>
+    <div class="row end"><button class="btn" data-act="fechar">Fechar</button></div>`,true);
+}
+document.addEventListener('keydown',e=>{
+  if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();if(store.get(KEY))abrirPalette()}
 });
