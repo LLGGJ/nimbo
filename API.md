@@ -161,3 +161,14 @@ lados sem duplicar `id`, marcando `_onde: "supabase"` ou `"nimbo-github"`.
 
 Pré-requisitos: a tabela precisa existir nos dois lados com o mesmo nome, e a
 chave do cluster precisa ter permissão C/R na tabela (aba Permissões do painel).
+
+## Transbordo seguro (RLS fechado)
+
+Com o RLS do Supabase fechado, quem escreve lá é o servidor do Nimbo com a
+chave secreta guardada na variável `SUPABASE_SECRET_KEY` da Vercel. O app só
+fala com o Nimbo:
+
+- `POST /clusters/:c/supabase/:tabela` com a chave do cluster: tenta o
+  Supabase; se ele recusar por espaço/limite, salva no repo do GitHub.
+  Resposta `{ onde: "supabase" | "nimbo-github", registro }`.
+- `GET /clusters/:c/supabase/:tabela`: junta os dois lados sem duplicar id.

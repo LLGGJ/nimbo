@@ -859,6 +859,58 @@ async function route(req, m, p, q) {
     }
     throw notFound();
   }
+  if (sub === 'supabase') {
+    // Transbordo seguro: o servidor escreve no Supabase com a chave secreta
+    // (env SUPABASE_SECRET_KEY, nunca no navegador). Se o Supabase recusar
+    // por espaço/limite, o registro cai no repo do GitHub.
+    const t = checkId(p[3], 'tabela');
+    const sbUrl = (process.env.SUPABASE_URL || '').replace(/\/$/, '');
+    const sbKey = process.env.SUPABASE_SECRET_KEY || '';
+    if (m === 'GET') {
+      await authCluster(req, c, t, 'r');
+      const locais = Object.values(await loadRecs(c, t));
+      let remotos = [];
+      if (sbUrl && sbKey) {
+        const r = await fetch(sbUrl + '/rest/v1/' + t + '?select=*', { headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey } });
+        if (r.ok) remotos = await r.json();
+      }
+      const vistos = new Set();
+      const linhas = [];
+      for (const [lista, onde] of [[remotos, 'supabase'], [locais, 'nimbo-github']])
+        for (const r of lista) { const id = String(r.id); if (!vistos.has(id)) { vistos.add(id); linhas.push({ ...r, _onde: onde }); } }
+      return ok({ tabela: t, total: linhas.length, registros: linhas, supabaseConfigurado: !!(sbUrl && sbKey) });
+    }
+    if (m === 'POST') {
+      await authCluster(req, c, t, 'c');
+      const meta = await loadMeta(c, t);
+      const dados = coerce(meta, cleanRec(body(req)));
+      if (sbUrl && sbKey) {
+        try {
+          const r = await fetch(sbUrl + '/rest/v1/' + t, {
+            method: 'POST',
+            headers: { apikey: sbKey, Authorization: 'Bearer ' + sbKey, 'content-type': 'application/json', Prefer: 'return=representation' },
+            body: JSON.stringify(dados)
+          });
+          const resp = await r.json().catch(() => null);
+          if (r.ok) return ok({ onde: 'supabase', registro: Array.isArray(resp) ? resp[0] : resp }, 201);
+          const msg = (resp && (resp.message || resp.hint)) || ('Supabase ' + r.status);
+          if (![402, 403, 413, 429, 507].includes(r.status) && !/quota|limit|space|storage|full|exceeded|too large/i.test(msg))
+            throw new ApiError(502, 'supabase_erro', msg);
+        } catch (e) {
+          if (e instanceof ApiError) throw e;
+          // rede caiu: transborda pro GitHub abaixo
+        }
+      }
+      let criado;
+      await G.updateJson(RP(c, t), (recs) => {
+        recs = recs || {}; const id = newId(); const ts = now();
+        criado = { ...dados, id, criado: ts, atualizado: ts }; recs[id] = criado; return recs;
+      }, 'transbordo: registro em ' + c + '/' + t);
+      fireWebhooks(c, 'registro.criado', { tabela: t, registros: [criado] });
+      return ok({ onde: 'nimbo-github', registro: criado, supabaseConfigurado: !!(sbUrl && sbKey) }, 201);
+    }
+    throw notFound();
+  }
   if (sub !== 'tabelas') throw notFound();
 
   if (p.length === 3) {
