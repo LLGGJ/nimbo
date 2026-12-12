@@ -45,9 +45,9 @@ const DEMO_REGS=[{id:'r1',nome:'Marina Silva',email:'marina@estudio.com',idade:3
 {id:'r2',nome:'João Pedro',email:'joao@loja.com.br',idade:24,ativo:true,criado:'2026-12-12T11:15:00Z',atualizado:'2026-12-12T11:15:00Z'},
 {id:'r3',nome:'Ana Beatriz',email:'ana@cafe.com',idade:28,ativo:false,criado:'2026-12-11T18:02:00Z',atualizado:'2026-12-11T18:02:00Z'},
 {id:'r4',nome:'Carlos Mendes',email:'carlos@oficina.com',idade:42,ativo:true,criado:'2026-12-11T09:30:00Z',atualizado:'2026-12-11T09:30:00Z'}];
-const DEMO_COMMITS=[{sha:'a75b773',mensagem:'registro: criar em meu-negocio/clientes',autor:'nimbo',data:'2026-12-12T13:02:00Z',url:'https://github.com/LLGGJ/nimbo'},
-{sha:'038e81e',mensagem:'tabela: criar pedidos em meu-negocio',autor:'nimbo',data:'2026-12-12T12:19:00Z',url:'https://github.com/LLGGJ/nimbo'},
-{sha:'37ff57d',mensagem:'cluster: criar meu-negocio',autor:'nimbo',data:'2026-12-11T20:14:00Z',url:'https://github.com/LLGGJ/nimbo'}];
+const DEMO_COMMITS=[{sha:'a75b773',mensagem:'registro: criar em meu-negocio/clientes',autor:'nimbo',data:'2026-12-12T13:02:00Z',url:'https://github.com/diego-dev-oficial/nimbo'},
+{sha:'038e81e',mensagem:'tabela: criar pedidos em meu-negocio',autor:'nimbo',data:'2026-12-12T12:19:00Z',url:'https://github.com/diego-dev-oficial/nimbo'},
+{sha:'37ff57d',mensagem:'cluster: criar meu-negocio',autor:'nimbo',data:'2026-12-11T20:14:00Z',url:'https://github.com/diego-dev-oficial/nimbo'}];
 async function demoApi(method,path,body){
   await wait(180);
   const p=path.split('?')[0];
@@ -167,7 +167,7 @@ function vInicio(){
       </ul>
       <div class="ini-cta" style="justify-content:flex-start"><a class="btn primary big" href="#/${store.get(KEY)?'':'login'}">${store.get(KEY)?'Ir pro dashboard':'Começar agora'} ${I('arrow-right',17)}</a></div>
     </section>
-    <footer class="ini-foot"><span class="ini-logo" style="font-size:16px"><img src="/logo.svg" alt="" width="30" height="25">Nimbo</span><nav class="ini-nav" style="display:flex;margin:0"><a href="#/docs">API</a><a href="https://github.com/LLGGJ/nimbo" target="_blank" rel="noopener">GitHub</a><a href="#/login">Entrar</a></nav><span>Open source · MIT</span></footer>
+    <footer class="ini-foot"><span class="ini-logo" style="font-size:16px"><img src="/logo.svg" alt="" width="30" height="25">Nimbo</span><nav class="ini-nav" style="display:flex;margin:0"><a href="#/docs">API</a><a href="https://github.com/diego-dev-oficial/nimbo" target="_blank" rel="noopener">GitHub</a><a href="#/login">Entrar</a></nav><span>Open source · MIT</span></footer>
   </div>`;
   window.scrollTo(0,0);
 }
@@ -191,7 +191,7 @@ function vLogin(){
       <h2>Ver a demonstração</h2>
       <p class="mut">Sem cadastro e sem senha: entra e olha o painel funcionando com dados de exemplo. Nada é salvo de verdade aqui.</p>
       <button type="button" class="btn primary go" data-act="demo">Entrar na demonstração ${I('arrow-right',17)}</button>
-      <p class="hint">Pra usar de verdade, instala o teu pelo <a href="https://github.com/LLGGJ/nimbo" target="_blank" rel="noopener">GitHub</a> em poucos minutos.</p>
+      <p class="hint">Pra usar de verdade, instala o teu pelo <a href="https://github.com/diego-dev-oficial/nimbo" target="_blank" rel="noopener">GitHub</a> em poucos minutos.</p>
       <details class="demo-real"><summary>Já instalei o meu Nimbo</summary>
       <label>Chave mestra<span class="inp">${I('key-round',17)}<input name="chave" type="password" class="mono" autocomplete="current-password" placeholder="Cole sua chave mestra"><button type="button" class="eye" data-act="olho" aria-label="Mostrar chave">${I('eye',17)}</button></span></label>
       <p class="err" id="loginErr"></p>
@@ -705,7 +705,7 @@ function vDocs(){
     </section>
     <section class="card" style="--i:1;margin-bottom:22px"><h2>${I('key-round',21)}Autenticação</h2><p class="mut">Quatro jeitos de entrar, do mais forte para o mais limitado.</p><pre>${ex}</pre></section>
     ${ROTAS.map(([g,rs],k)=>`<section class="card rotas" style="--i:${k+2}"><h3>${g}</h3>${rs.map(([m,p,d,a])=>`<div class="rota"><span class="met ${m}">${m}</span><span class="mono">/api${esc(p)}</span><span class="mut">${esc(d)}</span><span class="badge">${esc(a)}</span></div>`).join('')}</section>`).join('')}
-  </div><p class="mut">Permissões: C criar, R ler, U editar, D apagar. Versão completa com exemplos no <a href="https://github.com/LLGGJ/nimbo/blob/main/API.md" target="_blank" rel="noopener">API.md do repositório</a>.</p>`,'docs');
+  </div><p class="mut">Permissões: C criar, R ler, U editar, D apagar. Versão completa com exemplos no <a href="https://github.com/diego-dev-oficial/nimbo/blob/main/API.md" target="_blank" rel="noopener">API.md do repositório</a>.</p>`,'docs');
 }
 
 /* ---------- roteador ---------- */
