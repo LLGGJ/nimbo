@@ -56,8 +56,8 @@ function confirmar(titulo,texto,rotulo,perigo){return new Promise(res=>{const o=
 
 /* ---------- casca: trilho + barra do cluster (estilo console) ---------- */
 function rail(ativo){
-  const nav=[['/','Clusters','clusters','layers'],['/docs','API e rotas','docs','book-open'],['/status','Status','status','activity']];
-  return `<aside class="rail"><a class="lg" href="#/" aria-label="Nimbo — início"><img src="/logo.svg" alt="" width="38" height="32"></a>${nav.map(([h,n,k,i])=>`<a class="rb${ativo===k?' on':''}" href="#${h}" data-tip="${n}" aria-label="${n}">${I(i,20)}<span class="rb-lbl">${n==='API e rotas'?'API':n}</span></a>`).join('')}<div class="sp"></div><button class="rb" data-act="sair" data-tip="Sair" aria-label="Sair">${I('log-out',20)}<span class="rb-lbl">Sair</span></button></aside>`;
+  const nav=[['/','Clusters','clusters','layers'],['/docs','API e rotas','docs','book-open']];
+  return `<aside class="rail"><a class="lg" href="#/" aria-label="Nimbo — início"><img src="/logo.svg" alt="" width="38" height="32"></a>${nav.map(([h,n,k,i])=>`<a class="rb${ativo===k?' on':''}" href="#${h}" data-tip="${n}" aria-label="${n}">${I(i,20)}<span class="rb-lbl">${n==='API e rotas'?'API':n}</span></a>`).join('')}</aside>`;
 }
 function sidebar(cl,aba,tabela){
   const item=(h,n,ic,on)=>`<a class="si${on?' on':''}" href="#${h}">${I(ic,17)}<span>${n}</span></a>`;
@@ -94,6 +94,45 @@ function shell(inner,ativo,ctx){
   return `<div class="app${ctx.cl?' has2':''}">${rail(ativo)}${sb}${main}</div>`;
 }
 const skel=`<div class="loader"><div class="loader-orb"><svg class="draw-logo" viewBox="0 0 120 84" width="118" height="83" aria-hidden="true"><defs><linearGradient id="lgAm" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc46b"/><stop offset="1" stop-color="#f2802a"/></linearGradient></defs><path class="draw-fill" d="M32 70a16 16 0 0 1-2-31.8A24 24 0 0 1 76 26a19 19 0 0 1 12 44Z" fill="url(#lgAm)"/><path class="draw-line" pathLength="100" d="M32 70a16 16 0 0 1-2-31.8A24 24 0 0 1 76 26a19 19 0 0 1 12 44Z" fill="none" stroke="#ffb84d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg></div><p class="loader-txt">Carregando teu cluster<span class="dots"><i>.</i><i>.</i><i>.</i></span></p><div class="loader-bar"><i></i></div></div><div class="grid">${"<div class='card sk-card'></div>".repeat(3)}</div>`;
+
+
+/* ---------- página inicial (estilo Supabase) ---------- */
+function vInicio(){
+  const card=(tag,titulo,texto,extra)=>`<article class="ini-card${extra?' wide':''}"><span class="ini-tag">${tag}</span><h3>${titulo}</h3><p>${texto}</p>${extra||''}</article>`;
+  app.innerHTML=`<div class="inicio">
+    <header class="ini-top">
+      <a class="ini-logo" href="#/"><img src="/logo.svg" alt="" width="42" height="35"><span>Nimbo</span></a>
+      <nav class="ini-nav"><button class="ini-link" data-act="iniSec" data-sec="ini-produtos">Produtos</button><button class="ini-link" data-act="iniSec" data-sec="ini-seguranca">Segurança</button><a href="#/docs">API</a></nav>
+      <a class="btn primary" href="#/login">Entrar ${I('arrow-right',16)}</a>
+    </header>
+    <section class="ini-hero">
+      <svg class="draw-logo ini-draw" viewBox="0 0 120 84" aria-hidden="true"><defs><linearGradient id="lgIni" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc46b"/><stop offset="1" stop-color="#f2802a"/></linearGradient></defs><path class="draw-fill" d="M32 70a16 16 0 0 1-2-31.8A24 24 0 0 1 76 26a19 19 0 0 1 12 44Z" fill="url(#lgIni)"/><path class="draw-line" pathLength="100" d="M32 70a16 16 0 0 1-2-31.8A24 24 0 0 1 76 26a19 19 0 0 1 12 44Z" fill="none" stroke="#ffb84d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+      <p class="ini-eyebrow">Banco de dados pessoal</p>
+      <h1>Teu banco de dados,<br>dentro do <em>teu GitHub</em>.</h1>
+      <p class="ini-sub">Clusters, tabelas, SQL, login de usuários, arquivos e tempo real, com cada alteração virando um commit no teu repositório privado. Sem servidor pra cuidar, sem mensalidade de banco.</p>
+      <div class="ini-cta"><a class="btn primary big" href="#/login">Entrar no painel ${I('arrow-right',17)}</a><a class="btn big" href="#/docs">Ver a API</a></div>
+    </section>
+    <section class="ini-bento" id="ini-produtos">
+      ${card('SQL Editor','Consulta de verdade, direto nas tabelas','SELECT, INSERT, UPDATE e DELETE com destaque de sintaxe e resultado em grade. UPDATE e DELETE exigem WHERE, pra ninguém apagar tudo sem querer.','<pre class="ini-code mono">SELECT nome, email FROM clientes<br>WHERE idade &gt;= 18 ORDER BY nome</pre>')}
+      ${card('Autenticação','Login pros teus apps','Cadastro e login por cluster, senha só como hash e token assinado de 7 dias.')}
+      ${card('Storage','Buckets de arquivos','Foto, logo, PDF e anexo pequeno guardados junto dos dados.')}
+      ${card('Realtime','Mudou, apareceu','Registro criado ou editado entra no feed ao vivo e dispara webhook.')}
+      ${card('Transbordo','Supabase primeiro, GitHub quando encher','Escreve no Supabase e, se o espaço acabar, salva automaticamente no Nimbo.')}
+    </section>
+    <section class="ini-sec" id="ini-seguranca">
+      <h2>Segurança de banco de verdade</h2>
+      <p class="ini-sub" style="margin:0">RLS fechado, zero porta aberta. O token do GitHub nunca vai pro navegador.</p>
+      <ul class="ini-tick">
+        <li>Chave mestra só no servidor</li><li>Senhas com hash e salt</li>
+        <li>Chaves de API por cluster</li><li>Permissão por tabela</li>
+        <li>IP autorizado por senha</li><li>Trava contra tentativas repetidas</li>
+      </ul>
+      <div class="ini-cta" style="justify-content:flex-start"><a class="btn primary big" href="#/login">Começar agora ${I('arrow-right',17)}</a></div>
+    </section>
+    <footer class="ini-foot"><span>Nimbo · banco de dados no GitHub</span><span>Feito por Diego Itermann</span></footer>
+  </div>`;
+  window.scrollTo(0,0);
+}
 
 /* ---------- login ---------- */
 function vLogin(){
@@ -629,12 +668,12 @@ function vDocs(){
 }
 
 /* ---------- roteador ---------- */
-const ROTAS_UI=[[/^\/?$/,vClusters],[/^\/login$/,vLogin],[/^\/novo$/,vNovo],[/^\/c\/([a-z0-9-]+)(?:\/(visao|tabelas|chaves|conectar|atividade|senha|ips|crud|sql|banco|auth|storage|realtime|webhooks|advisors|backups|config))?$/,vCluster],[/^\/c\/([a-z0-9-]+)\/t\/([a-z0-9-]+)$/,vTabela],[/^\/status$/,vStatus],[/^\/docs$/,vDocs]];
+const ROTAS_UI=[[/^\/?$/,()=>store.get(KEY)?vClusters():vInicio()],[/^\/login$/,vLogin],[/^\/novo$/,vNovo],[/^\/c\/([a-z0-9-]+)(?:\/(visao|tabelas|chaves|conectar|atividade|senha|ips|crud|sql|banco|auth|storage|realtime|webhooks|advisors|backups|config))?$/,vCluster],[/^\/c\/([a-z0-9-]+)\/t\/([a-z0-9-]+)$/,vTabela],[/^\/docs$/,vDocs]];
 let seq=0;
 async function render(){
   const my=++seq;const h=location.hash.replace(/^#/,'')||'/';
   closeModal();closeDrawer();rtStop();
-  if(!store.get(KEY)&&h!=='/login'){location.hash='#/login';return}
+  if(!store.get(KEY)&&h!=='/login'&&h!=='/'&&h!=='/docs'){location.hash='#/';return}
   if(store.get(KEY)&&h==='/login'){location.hash='#/';return}
   for(const [re,fn] of ROTAS_UI){
     const m=h.match(re);if(!m)continue;
@@ -662,7 +701,7 @@ function modalCampos(){
   modal(`<h3>Campos da tabela</h3><p class="mut">Renomear migra os dados dos registros. Remover apaga o campo do esquema.</p><form id="fCampos">${linhas}<div class="row end"><button type="button" class="btn" data-act="novoCampo">${I('plus',15)}Adicionar campo</button><span class="grow"></span><button type="button" class="btn" data-act="fechar">Cancelar</button><button class="btn primary">${I('check',16)}Salvar</button></div></form>`,true);
 }
 const actions={
-  sair(){store.del(KEY);location.hash='#/login'},
+  iniSec(el){const t=document.getElementById(el.dataset.sec);if(t)t.scrollIntoView({behavior:'smooth'})},
   recarregar(){render()},
   fechar(){closeModal()},
   fecharDrawer(){closeDrawer()},
@@ -1036,7 +1075,7 @@ document.addEventListener('submit',async e=>{
 function abrirPalette(){
   const cl=S.cl;
   const itens=[
-    ['Clusters','layers','#/'],['API e rotas','book-open','#/docs'],['Status','activity','#/status'],['Novo cluster','plus','#/novo']
+    ['Clusters','layers','#/'],['API e rotas','book-open','#/docs'],['Novo cluster','plus','#/novo']
   ];
   if(cl){
     const base='#/c/'+cl.id;
