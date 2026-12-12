@@ -112,7 +112,7 @@ function vInicio(){
       <p class="ini-sub">Clusters, tabelas, SQL, login de usuários, arquivos e tempo real, com cada alteração virando um commit no teu repositório privado. Sem servidor pra cuidar, sem mensalidade de banco.</p>
       <div class="ini-cta"><a class="btn primary big" href="#/${store.get(KEY)?'':'login'}">${store.get(KEY)?'Abrir o dashboard':'Entrar no painel'} ${I('arrow-right',17)}</a><a class="btn big" href="#/docs">Ver a API</a></div>
     </section>
-    <section class="ini-bento" id="ini-produtos">
+    <section class="ini-sec" id="ini-produtos" style="padding-bottom:0"><h2>Tudo que um banco precisa</h2><p class="ini-sub" style="margin:0">Os produtos do Nimbo, sem servidor pra cuidar.</p></section><section class="ini-bento">
       ${card('SQL Editor','Consulta de verdade, direto nas tabelas','SELECT, INSERT, UPDATE e DELETE com destaque de sintaxe e resultado em grade. UPDATE e DELETE exigem WHERE, pra ninguém apagar tudo sem querer.','<pre class="ini-code mono">SELECT nome, email FROM clientes<br>WHERE idade &gt;= 18 ORDER BY nome</pre>')}
       ${card('Autenticação','Login pros teus apps','Cadastro e login por cluster, senha só como hash e token assinado de 7 dias.')}
       ${card('Storage','Buckets de arquivos','Foto, logo, PDF e anexo pequeno guardados junto dos dados.')}
@@ -129,7 +129,7 @@ function vInicio(){
       </ul>
       <div class="ini-cta" style="justify-content:flex-start"><a class="btn primary big" href="#/${store.get(KEY)?'':'login'}">${store.get(KEY)?'Ir pro dashboard':'Começar agora'} ${I('arrow-right',17)}</a></div>
     </section>
-    <footer class="ini-foot"><span>Nimbo · banco de dados no GitHub</span><span>Feito por Diego Itermann</span></footer>
+    <footer class="ini-foot"><span class="ini-logo" style="font-size:16px"><img src="/logo.svg" alt="" width="30" height="25">Nimbo</span><nav class="ini-nav" style="display:flex;margin:0"><a href="#/docs">API</a><a href="https://github.com/LLGGJ/nimbo" target="_blank" rel="noopener">GitHub</a><a href="#/login">Entrar</a></nav><span>Feito por Diego Itermann</span></footer>
   </div>`;
   window.scrollTo(0,0);
 }
@@ -152,10 +152,10 @@ function vLogin(){
     <form class="card" id="fLogin">
       <h2>Entrar no painel</h2>
       <p class="mut">Use a chave mestra definida na Vercel. Ela fica só neste navegador.</p>
-      <label>Chave mestra<span class="inp">${I('key-round',17)}<input name="chave" type="password" class="mono" autocomplete="current-password" placeholder="NIMBO_API_KEY" required><button type="button" class="eye" data-act="olho" aria-label="Mostrar chave">${I('eye',17)}</button></span></label>
+      <label>Chave mestra<span class="inp">${I('key-round',17)}<input name="chave" type="password" class="mono" autocomplete="current-password" placeholder="Cole sua chave mestra" required><button type="button" class="eye" data-act="olho" aria-label="Mostrar chave">${I('eye',17)}</button></span></label>
       <p class="err" id="loginErr"></p>
       <button class="btn primary go">Entrar ${I('arrow-right',17)}</button>
-      <p class="hint">${I('lock',13)} O token do GitHub nunca chega ao navegador.</p>
+      <p class="hint">${I('lock',13)} O token do GitHub nunca chega ao navegador.</p><p class="hint"><a href="#/inicio">← Voltar pra página inicial</a></p>
     </form>
   </div>`;
   const i=$('#fLogin input');if(i)setTimeout(()=>i.focus(),80);
@@ -656,15 +656,15 @@ function vDocs(){
       <div class="pgr"><div>
         <div class="seg" id="pgSeg">${['GET','POST','PATCH','PUT','DELETE'].map(m=>`<button type="button" class="${m==='GET'?'on':''}" data-act="pgMetodo" data-m="${m}">${m}</button>`).join('')}</div>
         <label style="margin-top:14px">Rota<span class="inp">${I('terminal',16)}<input id="pgRota" class="mono" value="/clusters" spellcheck="false"></span></label>
-        <label>Corpo JSON (POST, PATCH, PUT)<textarea id="pgCorpo" class="mono" placeholder="{ }"></textarea></label>
+        <label id="pgCorpoLbl" hidden>Corpo JSON<textarea id="pgCorpo" class="mono" placeholder="{ }"></textarea></label>
         <div class="row" style="margin-top:14px"><button class="btn primary go" data-act="pgEnviar">${I('play',16)}Enviar</button>
         <select id="pgPreset" style="width:auto"><option value="">Exemplos…</option><option value="GET|/status|">Status</option><option value="GET|/clusters|">Listar clusters</option><option value="GET|/saude|">Saúde</option></select></div>
       </div>
       <div><div class="row" style="justify-content:space-between"><b>Resposta</b><span id="pgStatus"></span></div><pre class="res" id="pgRes">A resposta aparece aqui.</pre></div></div>
     </section>
-    <section class="card" style="--i:1;margin-bottom:22px"><h2>${I('key-round',21)}Autenticação</h2><p class="mut">Três jeitos de entrar, do mais forte para o mais limitado.</p><pre>${ex}</pre></section>
+    <section class="card" style="--i:1;margin-bottom:22px"><h2>${I('key-round',21)}Autenticação</h2><p class="mut">Quatro jeitos de entrar, do mais forte para o mais limitado.</p><pre>${ex}</pre></section>
     ${ROTAS.map(([g,rs],k)=>`<section class="card rotas" style="--i:${k+2}"><h3>${g}</h3>${rs.map(([m,p,d,a])=>`<div class="rota"><span class="met ${m}">${m}</span><span class="mono">/api${esc(p)}</span><span class="mut">${esc(d)}</span><span class="badge">${esc(a)}</span></div>`).join('')}</section>`).join('')}
-  </div><p class="mut">Versão completa com exemplos no API.md do repositório.</p>`,'docs');
+  </div><p class="mut">Permissões: C criar, R ler, U editar, D apagar. Versão completa com exemplos no <a href="https://github.com/LLGGJ/nimbo/blob/main/API.md" target="_blank" rel="noopener">API.md do repositório</a>.</p>`,'docs');
 }
 
 /* ---------- roteador ---------- */
@@ -864,7 +864,7 @@ const actions={
     const b=new Blob([JSON.stringify(regs,null,2)],{type:'application/json'}),a=document.createElement('a');
     a.href=URL.createObjectURL(b);a.download=T.t+'-selecionados.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);
   },
-  pgMetodo(el){S.pg.metodo=el.dataset.m;el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el))},
+  pgMetodo(el){S.pg.metodo=el.dataset.m;el.parentElement.querySelectorAll('button').forEach(b=>b.classList.toggle('on',b===el));const l=document.getElementById('pgCorpoLbl');if(l)l.hidden=!['POST','PATCH','PUT'].includes(S.pg.metodo)},
   async pgEnviar(el){
     const rota=$('#pgRota').value.trim()||'/clusters';
     const corpoTxt=$('#pgCorpo').value.trim();

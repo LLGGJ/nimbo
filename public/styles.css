@@ -717,3 +717,38 @@ pre.code .copy{background:var(--sf2)}
 @media(max-width:820px){.ini-bento{grid-template-columns:1fr}.ini-card.wide{grid-column:span 1}.ini-tick{grid-template-columns:1fr}.ini-nav{display:none}.ini-hero{padding:40px 0 28px}.ini-top{justify-content:space-between}}
 .ini-link{background:none;border:0;color:#9fb0ca;font:inherit;font-weight:500;cursor:pointer;padding:0}
 .ini-link:hover{color:#fff}
+
+/* auditoria: respiro, âncoras, docs alinhadas */
+.ini-hero{padding:38px 0 34px}
+.ini-draw{width:118px}
+#ini-produtos,#ini-seguranca{scroll-margin-top:84px}
+.ini-bento{padding-top:18px}
+.rota{display:grid;grid-template-columns:74px minmax(220px,1.2fr) 1.6fr auto;gap:14px;align-items:center}
+.met.PUT{background:#0ea5e922;color:#38bdf8}
+.met.PATCH{background:#a855f722;color:#c084fc}
+textarea{resize:vertical}
+@media(max-width:820px){.rota{grid-template-columns:64px 1fr auto}.rota .mut{grid-column:2/4}}
+
+/* console denso estilo Supabase (auditoria) */
+.app h1{font-family:'DM Sans',sans-serif;font-size:24px;font-weight:600;letter-spacing:-.02em}
+.app h2{font-family:'DM Sans',sans-serif;font-size:17px;font-weight:600}
+.app h3{font-family:'DM Sans',sans-serif;font-size:15px;font-weight:600}
+.head{margin-bottom:18px;align-items:center}
+.card{border-radius:10px;padding:16px}
+.btn{border-radius:8px;padding:8px 14px;font-size:14px;min-height:36px}
+.btn.primary{background:#f59e0b;box-shadow:none}
+.btn.primary:hover{box-shadow:none;filter:brightness(1.06)}
+.btn.primary::before{display:none}
+.stat .n{font-family:'DM Sans',sans-serif;font-size:20px;font-weight:700}
+.stats{gap:12px;margin-bottom:16px}
+.grid{grid-template-columns:repeat(auto-fill,minmax(330px,1fr));gap:14px}
+.ini-card{border-radius:12px;padding:20px}
+.ini-card h3{font-size:17px}
+.btn.big{min-height:40px;padding:10px 20px}
+@media(max-width:860px){
+  .app h1{font-size:20px}
+  .rail .rb{flex:1}
+  .login .feats{display:none}
+  .hero h1{font-size:30px}
+  .login .card{padding:20px;border-radius:12px}
+}
