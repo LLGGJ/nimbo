@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Nimbo — banco de dados que vive no teu GitHub</title>
+<meta name="description" content="Nimbo: clusters, tabelas, SQL, Auth, Storage e Realtime, com cada alteração virando um commit no teu repositório privado.">
+<meta name="theme-color" content="#0B1220">
+<link rel="icon" href="/logo.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=Fraunces:opsz,wght@9..144,600&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0B1220;color:#E8EEF9;font-family:'DM Sans',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+.bg{position:fixed;inset:0;background:radial-gradient(900px 500px at 80% -10%,#f2802a26,transparent 60%),radial-gradient(700px 500px at 0% 20%,#33507e33,transparent 60%);pointer-events:none}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px;position:relative}
+header{display:flex;justify-content:space-between;align-items:center;padding:22px 0}
+.logo{display:flex;gap:11px;align-items:center;font-weight:700;font-size:20px;color:#fff;text-decoration:none}
+.btn{display:inline-flex;align-items:center;gap:8px;background:linear-gradient(180deg,#ffc46b,#f2802a);color:#1a1206;font-weight:700;padding:13px 22px;border-radius:13px;text-decoration:none;box-shadow:0 12px 30px #f2802a40;transition:transform .18s}
+.btn:hover{transform:translateY(-2px)}
+.btn.ghost{background:#ffffff0d;color:#E8EEF9;box-shadow:none;border:1px solid #ffffff22}
+.hero{padding:72px 0 54px;text-align:center}
+.eyebrow{color:#ffb84d;font-weight:700;letter-spacing:.16em;font-size:12px;text-transform:uppercase}
+h1{font-family:'Fraunces',serif;font-size:clamp(42px,7vw,76px);line-height:1.02;margin:18px 0}
+h1 em{color:#ffb84d;font-style:normal}
+.sub{color:#9fb0ca;font-size:19px;max-width:680px;margin:0 auto 32px;line-height:1.55}
+.cta{display:flex;gap:12px;justify-content:center;flex-wrap:wrap}
+.draw{width:150px;margin:0 auto 8px;display:block;overflow:visible;filter:drop-shadow(0 16px 32px #f2802a44)}
+.draw .line{stroke-dasharray:100;stroke-dashoffset:100;animation:desenha 2.6s ease-in-out infinite}
+.draw .fill{opacity:0;animation:preenche 2.6s ease-in-out infinite}
+@keyframes desenha{0%{stroke-dashoffset:100;opacity:1}45%{stroke-dashoffset:0;opacity:1}80%{opacity:1}95%,100%{opacity:0}}
+@keyframes preenche{0%,42%{opacity:0}62%,84%{opacity:1}96%,100%{opacity:0}}
+.bento{display:grid;grid-template-columns:repeat(3,1fr);gap:16px;padding:30px 0}
+.card{min-width:0;background:linear-gradient(180deg,#131f35,#0f1930);border:1px solid #ffffff14;border-radius:20px;padding:26px;transition:transform .2s,border-color .2s}
+.card:hover{transform:translateY(-4px);border-color:#ffb84d55}
+.card.wide{grid-column:span 2}
+.card h3{margin:0 0 8px;font-size:20px}
+.card p{color:#9fb0ca;line-height:1.55;margin:0}
+.tag{display:inline-block;background:#ffb84d1f;color:#ffb84d;font-weight:700;font-size:11.5px;letter-spacing:.08em;padding:4px 10px;border-radius:99px;margin-bottom:14px;text-transform:uppercase}
+pre{max-width:100%;background:#070c17;border:1px solid #ffffff14;border-radius:14px;padding:18px;overflow:auto;font-family:'JetBrains Mono',monospace;font-size:13.5px;line-height:1.65;color:#c9d6ee}
+.sec{padding:56px 0}
+.sec h2{font-family:'Fraunces',serif;font-size:clamp(30px,4.5vw,44px);margin:0 0 12px}
+.sec .lead{color:#9fb0ca;font-size:17px;max-width:640px;line-height:1.6}
+ul.tick{list-style:none;padding:0;display:grid;grid-template-columns:1fr 1fr;gap:12px 28px;color:#c9d6ee}
+ul.tick li{padding-left:28px;position:relative;line-height:1.5}
+ul.tick li::before{content:'✓';position:absolute;left:0;color:#2fbf71;font-weight:800}
+footer{border-top:1px solid #ffffff12;padding:30px 0 44px;color:#7d90b5;display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+@media(max-width:820px){.bento{grid-template-columns:1fr}.card.wide{grid-column:span 1}ul.tick{grid-template-columns:1fr}.hero{padding:44px 0 30px}}
+</style>
+</head>
+<body>
+<div class="bg"></div>
+<div class="wrap">
+<header>
+  <a class="logo" href="/landing.html"><img src="/logo.svg" width="42" height="36" alt="">Nimbo</a>
+  <a class="btn ghost" href="/">Abrir o painel</a>
+</header>
+
+<section class="hero">
+  <svg class="draw" viewBox="0 0 120 84" aria-hidden="true"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffc46b"/><stop offset="1" stop-color="#f2802a"/></linearGradient></defs><path class="fill" d="M32 70a16 16 0 0 1-2-31.8A24 24 0 0 1 76 26a19 19 0 0 1 12 44Z" fill="url(#g)"/><path class="line" pathLength="100" d="M32 70a16 16 0 0 1-2-31.8A24 24 0 0 1 76 26a19 19 0 0 1 12 44Z" fill="none" stroke="#ffb84d" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <p class="eyebrow">Banco de dados pessoal</p>
+  <h1>Teu banco de dados,<br>dentro do <em>teu GitHub</em>.</h1>
+  <p class="sub">Clusters, tabelas, SQL, login de usuários, arquivos e tempo real, com cada alteração virando um commit no teu repositório privado. Sem servidor pra cuidar, sem mensalidade de banco.</p>
+  <div class="cta"><a class="btn" href="/">Entrar no painel</a><a class="btn ghost" href="/#/docs">Ver a API</a></div>
+</section>
+
+<section class="bento">
+  <article class="card wide"><span class="tag">SQL Editor</span><h3>Consulta de verdade, direto nas tabelas</h3><p>SELECT, INSERT, UPDATE e DELETE com destaque de sintaxe, modelos prontos e resultado em grade. UPDATE e DELETE exigem WHERE, pra ninguém apagar tudo sem querer.</p><pre>SELECT nome, email FROM clientes
+WHERE idade &gt;= 18 ORDER BY nome LIMIT 25</pre></article>
+  <article class="card"><span class="tag">Autenticação</span><h3>Login pros teus apps</h3><p>Cadastro e login por cluster, senha só como hash e token assinado de 7 dias respeitando a permissão de cada tabela.</p></article>
+  <article class="card"><span class="tag">Storage</span><h3>Buckets de arquivos</h3><p>Foto, logo, PDF e anexo pequeno guardados junto dos dados, no mesmo repositório.</p></article>
+  <article class="card"><span class="tag">Realtime</span><h3>Mudou, apareceu</h3><p>Registro criado, editado ou apagado entra no feed ao vivo e dispara webhook pra onde tu quiser.</p></article>
+  <article class="card"><span class="tag">Transbordo</span><h3>Supabase primeiro, GitHub quando encher</h3><p>O cliente escreve no Supabase e, se o espaço acabar, salva automaticamente no Nimbo. Leitura juntando os dois lados.</p></article>
+</section>
+
+<section class="sec">
+  <h2>Segurança de banco de verdade</h2>
+  <p class="lead">O token do GitHub nunca vai pro navegador. Quem entra é chave, senha com IP autorizado ou token de usuário, cada um com o limite certo.</p>
+  <ul class="tick">
+    <li>Chave mestra só no servidor, comparação em tempo constante</li>
+    <li>Senhas com scrypt e salt, nunca em texto puro</li>
+    <li>Chaves de API por cluster, leitura ou escrita, revogáveis</li>
+    <li>Permissão criar, ler, editar e apagar por tabela</li>
+    <li>IP autorizado pra acesso por senha do cluster</li>
+    <li>Trava contra tentativas repetidas de login</li>
+    <li>Webhooks só pra https público, sem rede interna</li>
+    <li>Advisors avisando o que tá aberto demais</li>
+  </ul>
+</section>
+
+<section class="sec" style="text-align:center">
+  <h2>Cada alteração vira um commit.</h2>
+  <p class="lead" style="margin:0 auto 28px">Histórico completo, backup em JSON e a linha do tempo de tudo que mudou, direto no GitHub que tu já usa.</p>
+  <a class="btn" href="/">Começar agora</a>
+</section>
+
+<footer><span>Nimbo · banco de dados no GitHub</span><span>Feito por Diego Itermann</span></footer>
+</div>
+</body>
+</html>

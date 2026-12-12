@@ -2,7 +2,7 @@
 const crypto = require('crypto');
 const G = require('../lib/github');
 const { ApiError } = G;
-const VERSAO = '2.1.0';
+const VERSAO = '2.2.0';
 
 /* ---------- utilidades ---------- */
 const sha = (s) => crypto.createHash('sha256').update(String(s)).digest();
@@ -713,7 +713,10 @@ async function route(req, m, p, q) {
       if (m === 'POST') {
         const b = body(req);
         const url = String(b.url || '');
-        if (!/^https?:\/\//.test(url)) throw bad('"url" precisa começar com http:// ou https://');
+        let host = '';
+        try { host = new URL(url).hostname.toLowerCase(); } catch { throw bad('"url" inválida.'); }
+        if (!/^https:\/\//.test(url)) throw bad('"url" precisa começar com https://');
+        if (host === 'localhost' || host.endsWith('.local') || /^(127\.|10\.|192\.168\.|169\.254\.|0\.)/.test(host) || /^172\.(1[6-9]|2\d|3[01])\./.test(host)) throw bad('Webhook não pode apontar para rede interna.');
         const w = { id: 'w_' + crypto.randomBytes(4).toString('hex'), nome: String(b.nome || 'webhook').slice(0, 60), url, eventos: Array.isArray(b.eventos) && b.eventos.length ? b.eventos.map(String) : ['*'], criado: now() };
         await loadCluster(c);
         await G.updateJson(CP(c), (x) => { x.webhooks = x.webhooks || []; x.webhooks.push(w); return x; }, 'cluster: novo webhook em ' + c);
@@ -776,7 +779,7 @@ async function route(req, m, p, q) {
       const email = String(b.email || '').trim().toLowerCase();
       const senha = String(b.senha || '');
       if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) throw bad('E-mail inválido.');
-      if (senha.length < 6) throw bad('A senha precisa ter ao menos 6 caracteres.');
+      if (senha.length < 8) throw bad('A senha precisa ter ao menos 8 caracteres.');
       await loadCluster(c);
       const u = { id: 'u_' + crypto.randomBytes(6).toString('hex'), email, nome: String(b.nome || '').slice(0, 80), senha: hashPw(senha), criado: now(), ultimoLogin: null, confirmado: true };
       await G.updateJson(AP(c), (x) => {
@@ -1092,6 +1095,10 @@ async function route(req, m, p, q) {
 }
 
 module.exports = async (req, res) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('X-Frame-Options', 'DENY');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('Cache-Control', 'no-store');
   res.setHeader('Access-Control-Allow-Origin', '*');
   res.setHeader('Access-Control-Allow-Headers', 'content-type,x-api-key,x-cluster-password,apikey,authorization');
   res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PATCH,PUT,DELETE,OPTIONS');
